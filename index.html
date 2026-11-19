@@ -1,0 +1,4419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hue Material You — Portable Bridge v2 Controller</title>
+<style>
+  /* ==========================================================================
+     MATERIAL DESIGN 3 (MATERIAL YOU) DESIGN TOKENS & SYSTEM
+     Dynamically overridden at runtime by the inline HCT/OKLCH tonal generator.
+     ========================================================================== */
+  :root {
+    --md-sys-color-primary: #d0bcff;
+    --md-sys-color-on-primary: #381e72;
+    --md-sys-color-primary-container: #4f378b;
+    --md-sys-color-on-primary-container: #eaddff;
+
+    --md-sys-color-secondary: #ccc2dc;
+    --md-sys-color-on-secondary: #332d41;
+    --md-sys-color-secondary-container: #4a4458;
+    --md-sys-color-on-secondary-container: #e8def8;
+
+    --md-sys-color-tertiary: #efb8c8;
+    --md-sys-color-on-tertiary: #492532;
+    --md-sys-color-tertiary-container: #633b48;
+    --md-sys-color-on-tertiary-container: #ffd8e4;
+
+    --md-sys-color-surface: #141218;
+    --md-sys-color-surface-dim: #141218;
+    --md-sys-color-surface-bright: #3b383e;
+    --md-sys-color-surface-container-lowest: #0f0d13;
+    --md-sys-color-surface-container-low: #1d1b20;
+    --md-sys-color-surface-container: #211f26;
+    --md-sys-color-surface-container-high: #2b2930;
+    --md-sys-color-surface-container-highest: #36343b;
+
+    --md-sys-color-on-surface: #e6e0e9;
+    --md-sys-color-on-surface-variant: #cac4d0;
+    --md-sys-color-outline: #938f99;
+    --md-sys-color-outline-variant: #49454f;
+
+    --md-sys-color-inverse-surface: #e6e0e9;
+    --md-sys-color-inverse-on-surface: #322f35;
+    --md-sys-color-inverse-primary: #6750a4;
+
+    --md-sys-color-error: #f2b8b5;
+    --md-sys-color-on-error: #601410;
+    --md-sys-color-error-container: #8c1d18;
+    --md-sys-color-on-error-container: #f9dedc;
+
+    --md-sys-shape-card: 28px;
+    --md-sys-shape-medium: 20px;
+    --md-sys-shape-small: 14px;
+    --md-sys-shape-pill: 9999px;
+
+    --md-sys-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --font-sans: 'Google Sans', 'Roboto Flex', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --rail-width: 92px;
+    --bottom-bar-height: 78px;
+    --header-height: 72px;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    transition: background-color 320ms var(--md-sys-motion-standard),
+                color 260ms var(--md-sys-motion-standard);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+
+  svg.icon {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  svg.icon-sm { width: 18px; height: 18px; }
+  svg.icon-lg { width: 26px; height: 26px; }
+
+  /* Subtle ambient top wash tinted by dynamic primary */
+  .ambient-backdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(620px 340px at 85% -5%, color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent), transparent 70%),
+      radial-gradient(520px 320px at 15% 105%, color-mix(in srgb, var(--md-sys-color-tertiary) 10%, transparent), transparent 72%);
+    transition: background 450ms var(--md-sys-motion-standard);
+  }
+
+  /* ==========================================================================
+     APP SHELL: NAVIGATION RAIL (DESKTOP) + BOTTOM NAV BAR (MOBILE)
+     ========================================================================== */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* M3 Navigation Rail (>= 840px) */
+  .nav-rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--rail-width);
+    background: var(--md-sys-color-surface-container-low);
+    border-right: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 8px 20px;
+    gap: 8px;
+    z-index: 40;
+    transition: background-color 300ms var(--md-sys-motion-standard), border-color 300ms var(--md-sys-motion-standard);
+  }
+
+  .rail-brand {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    position: relative;
+    transition: transform 200ms var(--md-sys-motion-spring), background-color 300ms var(--md-sys-motion-standard);
+  }
+
+  .rail-brand:hover { transform: scale(1.05); }
+
+  .rail-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    align-items: center;
+    flex: 1;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 4px 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    transition: color 200ms var(--md-sys-motion-standard);
+  }
+
+  .nav-item .nav-pill {
+    width: 56px;
+    height: 32px;
+    border-radius: var(--md-sys-shape-pill);
+    display: grid;
+    place-items: center;
+    transition: background-color 220ms var(--md-sys-motion-standard),
+                color 220ms var(--md-sys-motion-standard),
+                transform 200ms var(--md-sys-motion-spring);
+  }
+
+  .nav-item:hover .nav-pill {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  }
+
+  .nav-item.active {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 600;
+  }
+
+  .nav-item.active .nav-pill {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .rail-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+  }
+
+  .seed-indicator-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-pill);
+    border: 2px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-high);
+    display: grid;
+    place-items: center;
+    transition: transform 200ms var(--md-sys-motion-spring);
+  }
+
+  .seed-indicator-btn:hover { transform: scale(1.08); }
+
+  .seed-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: var(--md-sys-shape-pill);
+    background: var(--md-sys-color-primary);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent);
+  }
+
+  /* M3 Bottom Navigation Bar (< 840px) */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--md-sys-color-surface-container) 94%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+    z-index: 45;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .bottom-nav .nav-item {
+    max-width: 96px;
+  }
+
+  .bottom-nav .nav-item .nav-pill {
+    width: 64px;
+    height: 32px;
+  }
+
+  /* Main Content Column */
+  .main-column {
+    flex: 1;
+    margin-left: var(--rail-width);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+  }
+
+  /* Top App Bar */
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    min-height: var(--header-height);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: color-mix(in srgb, var(--md-sys-color-surface) 84%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent);
+    transition: background-color 300ms var(--md-sys-motion-standard);
+  }
+
+  .top-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .mobile-brand {
+    display: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 14px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .page-title-group {
+    min-width: 0;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .page-subtitle {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  #statusText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-outline);
+    flex-shrink: 0;
+  }
+
+  .status-dot.live { background: #4ade80; box-shadow: 0 0 8px #4ade8099; }
+  .status-dot.demo { background: var(--md-sys-color-primary); box-shadow: 0 0 8px color-mix(in srgb, var(--md-sys-color-primary) 70%, transparent); }
+  .status-dot.warn { background: #fbbf24; }
+  .status-dot.error { background: var(--md-sys-color-error); }
+
+  .top-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Mock Demo Mode Pill Switch in Header */
+  .demo-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px 0 12px;
+    border-radius: var(--md-sys-shape-pill);
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+    color: var(--md-sys-color-on-surface);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 220ms var(--md-sys-motion-standard),
+                border-color 220ms var(--md-sys-motion-standard),
+                transform 150ms var(--md-sys-motion-standard);
+  }
+
+  .demo-toggle-pill:hover {
+    background: var(--md-sys-color-surface-container-highest);
+  }
+
+  .demo-toggle-pill:active { transform: scale(0.97); }
+
+  .demo-toggle-pill.active {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: transparent;
+  }
+
+  .mini-switch {
+    width: 34px;
+    height: 20px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container-lowest);
+    border: 1.5px solid var(--md-sys-color-outline);
+    position: relative;
+    transition: background-color 200ms var(--md-sys-motion-standard), border-color 200ms;
+    flex-shrink: 0;
+  }
+
+  .mini-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-outline);
+    transition: transform 220ms var(--md-sys-motion-spring), background-color 200ms;
+  }
+
+  .demo-toggle-pill.active .mini-switch {
+    background: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .demo-toggle-pill.active .mini-switch::after {
+    transform: translateX(14px);
+    background: var(--md-sys-color-on-primary);
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-pill);
+    display: grid;
+    place-items: center;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    transition: background-color 180ms, color 180ms, transform 150ms;
+  }
+
+  .icon-btn:hover {
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* Content Container */
+  .view-container {
+    width: 100%;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 20px 28px 48px;
+    flex: 1;
+  }
+
+  /* ==========================================================================
+     M3 BUTTONS, PILLS, SWITCHES, CHIPS
+     ========================================================================== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: var(--md-sys-shape-pill);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: background-color 180ms var(--md-sys-motion-standard),
+                color 180ms var(--md-sys-motion-standard),
+                box-shadow 180ms,
+                transform 140ms;
+    white-space: nowrap;
+  }
+
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-sm { height: 36px; padding: 0 16px; font-size: 13px; }
+
+  .btn-filled {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+  .btn-filled:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+  }
+
+  .btn-tonal {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .btn-tonal:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  .btn-outlined {
+    background: transparent;
+    border: 1px solid var(--md-sys-color-outline);
+    color: var(--md-sys-color-primary);
+  }
+  .btn-outlined:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+  }
+
+  .btn-danger-tonal {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+
+  /* M3 Switch */
+  .m3-switch {
+    position: relative;
+    width: 52px;
+    height: 32px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container-highest);
+    border: 2px solid var(--md-sys-color-outline);
+    transition: background-color 220ms var(--md-sys-motion-standard), border-color 220ms;
+    flex-shrink: 0;
+  }
+
+  .m3-switch .thumb {
+    position: absolute;
+    top: 50%;
+    left: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-outline);
+    transform: translateY(-50%);
+    transition: left 240ms var(--md-sys-motion-spring),
+                width 200ms var(--md-sys-motion-standard),
+                height 200ms var(--md-sys-motion-standard),
+                background-color 200ms;
+    display: grid;
+    place-items: center;
+  }
+
+  .m3-switch .thumb svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    color: var(--md-sys-color-on-primary-container);
+    transition: opacity 160ms;
+  }
+
+  .m3-switch[aria-checked="true"] {
+    background: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .m3-switch[aria-checked="true"] .thumb {
+    left: 22px;
+    width: 24px;
+    height: 24px;
+    background: var(--md-sys-color-on-primary);
+  }
+
+  .m3-switch[aria-checked="true"] .thumb svg {
+    opacity: 1;
+    color: var(--md-sys-color-primary);
+  }
+
+  /* Filter Chips & Segmented Bar */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: var(--md-sys-shape-pill);
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 180ms var(--md-sys-motion-standard);
+  }
+
+  .chip:hover {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .chip.active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .segmented-group {
+    display: inline-flex;
+    border-radius: var(--md-sys-shape-pill);
+    border: 1px solid var(--md-sys-color-outline);
+    overflow: hidden;
+  }
+
+  .segmented-btn {
+    height: 40px;
+    padding: 0 18px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-right: 1px solid var(--md-sys-color-outline);
+    transition: background-color 180ms, color 180ms;
+  }
+
+  .segmented-btn:last-child { border-right: none; }
+
+  .segmented-btn:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  }
+
+  .segmented-btn.active {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-weight: 600;
+  }
+
+  /* ==========================================================================
+     ANDROID 15 CHUNKY CAPSULE BRIGHTNESS SLIDER
+     Dual-layer clip-path text ensures crisp contrast at every percentage 0-100%.
+     ========================================================================== */
+  .capsule-slider {
+    --pct: 65%;
+    --slider-accent: var(--md-sys-color-primary);
+    --slider-on-accent: var(--md-sys-color-on-primary);
+    position: relative;
+    height: 48px;
+    width: 100%;
+    border-radius: var(--md-sys-shape-pill);
+    background: var(--md-sys-color-surface-container-highest);
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+    cursor: ew-resize;
+    outline: none;
+    transition: background-color 220ms var(--md-sys-motion-standard), box-shadow 180ms;
+  }
+
+  .capsule-slider:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent);
+  }
+
+  .capsule-slider.is-off {
+    opacity: 0.72;
+  }
+
+  .capsule-slider-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--slider-accent);
+    border-radius: var(--md-sys-shape-pill);
+    clip-path: inset(0 calc(100% - var(--pct)) 0 0 round 9999px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    pointer-events: none;
+    will-change: clip-path;
+  }
+
+  /* Subtle drag-only glow ring — never collides with inner text labels */
+  .capsule-slider.dragging {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--slider-accent) 55%, transparent);
+  }
+
+  .capsule-slider-labels {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+  }
+
+  .capsule-slider-labels.layer-base {
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .capsule-slider-labels.layer-fill {
+    color: var(--slider-on-accent);
+  }
+
+  .capsule-label-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .capsule-label-left span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .capsule-label-pct {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Compact variant for individual light cards */
+  .capsule-slider.compact {
+    height: 44px;
+  }
+
+  /* Color Temperature (Mirek) gradient capsule slider */
+  .capsule-slider.ct-slider {
+    background: linear-gradient(90deg, #ff9d42 0%, #ffd59e 35%, #fff5e6 62%, #d8ecff 100%);
+  }
+
+  .capsule-slider.ct-slider .capsule-slider-fill {
+    background: transparent;
+  }
+
+  .capsule-slider.ct-slider .ct-thumb {
+    position: absolute;
+    top: 50%;
+    left: clamp(20px, var(--pct), calc(100% - 20px));
+    width: 28px;
+    height: 36px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid rgba(20, 18, 24, 0.72);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .capsule-slider.ct-slider .capsule-slider-labels.layer-base {
+    color: #201a16;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  /* ==========================================================================
+     HOME OVERVIEW HERO & ROOM CARDS (28px SQUIRCLES)
+     ========================================================================== */
+  .hero-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    margin-bottom: 22px;
+    border-radius: var(--md-sys-shape-card);
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+    transition: background-color 300ms var(--md-sys-motion-standard);
+  }
+
+  .hero-stats {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .hero-orb {
+    width: 52px;
+    height: 52px;
+    border-radius: 20px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+  }
+
+  .hero-heading {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .hero-sub {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+  }
+
+  /* 28px Squircle Room Card */
+  .room-card {
+    --room-glow: var(--md-sys-color-primary);
+    position: relative;
+    border-radius: var(--md-sys-shape-card);
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: transform 220ms var(--md-sys-motion-standard),
+                background-color 280ms var(--md-sys-motion-standard),
+                border-color 260ms var(--md-sys-motion-standard),
+                box-shadow 260ms var(--md-sys-motion-standard);
+    overflow: hidden;
+  }
+
+  .room-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(360px 180px at 15% 0%, color-mix(in srgb, var(--room-glow) 22%, transparent), transparent 72%);
+    transition: opacity 320ms var(--md-sys-motion-standard);
+  }
+
+  .room-card.is-lit {
+    background: var(--md-sys-color-surface-container-high);
+    border-color: color-mix(in srgb, var(--room-glow) 36%, var(--md-sys-color-outline-variant));
+  }
+
+  .room-card.is-lit::before {
+    opacity: 1;
+  }
+
+  .room-card.is-selected {
+    box-shadow: 0 0 0 2px var(--md-sys-color-primary);
+  }
+
+  .room-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .room-card > * { position: relative; z-index: 1; }
+
+  .room-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .room-card-title-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1;
+    text-align: left;
+    border-radius: 18px;
+    padding: 4px;
+    margin: -4px;
+    transition: background-color 180ms;
+  }
+
+  .room-card-title-btn:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+  }
+
+  .room-icon-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 18px;
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    transition: background-color 260ms, color 260ms, box-shadow 260ms;
+  }
+
+  .room-card.is-lit .room-icon-badge {
+    background: var(--room-glow);
+    color: var(--room-on-glow, #141218);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--room-glow) 35%, transparent);
+  }
+
+  .room-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .room-name {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .room-status-row {
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .light-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .light-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .room-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .quick-scenes {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1;
+    min-width: 0;
+    padding: 2px 16px 2px 0;
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+  .quick-scenes::-webkit-scrollbar { display: none; }
+
+  .scene-mini-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px 0 8px;
+    border-radius: var(--md-sys-shape-pill);
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    color: var(--md-sys-color-on-surface);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: transform 150ms, background-color 180ms, border-color 180ms;
+  }
+
+  .scene-mini-pill:hover {
+    background: var(--md-sys-color-surface-container-highest);
+  }
+
+  .scene-mini-pill.active {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .scene-swatch-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+
+  .open-room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--md-sys-shape-pill);
+    background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
+    color: var(--md-sys-color-primary);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .open-room-pill:hover {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+  }
+
+  /* ==========================================================================
+     ROOM DETAIL VIEW & COLOR STUDIO
+     ========================================================================== */
+  .detail-header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 380px);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .surface-card {
+    border-radius: var(--md-sys-shape-card);
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+    padding: 22px;
+    transition: background-color 300ms var(--md-sys-motion-standard);
+  }
+
+  .surface-card + .surface-card {
+    margin-top: 18px;
+  }
+
+  .section-label {
+    margin: 0 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--md-sys-color-on-surface-variant);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Scene Grid Cards */
+  .scenes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .scene-card {
+    position: relative;
+    border-radius: 22px;
+    padding: 14px;
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    overflow: hidden;
+    background: var(--md-sys-color-surface-container-high);
+    border: 2px solid transparent;
+    transition: transform 180ms var(--md-sys-motion-spring), border-color 200ms, box-shadow 200ms;
+  }
+
+  .scene-card:hover { transform: translateY(-2px); }
+  .scene-card:active { transform: scale(0.97); }
+
+  .scene-card.active {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+  }
+
+  .scene-card-gradient {
+    height: 28px;
+    border-radius: 9999px;
+    margin-bottom: 10px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  }
+
+  .scene-card-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+    line-height: 1.25;
+  }
+
+  .scene-card-meta {
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-top: 2px;
+  }
+
+  /* Individual Light Cards */
+  .lights-stack {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+
+  .light-card {
+    --light-color: var(--md-sys-color-primary);
+    border-radius: 24px;
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 220ms, background-color 220ms, box-shadow 220ms;
+  }
+
+  .light-card.is-selected {
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-surface-container-high);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  .light-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .light-info-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+    text-align: left;
+  }
+
+  .light-swatch {
+    width: 38px;
+    height: 38px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface-container-highest);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    transition: background-color 200ms, box-shadow 200ms;
+  }
+
+  .light-card.is-lit .light-swatch {
+    background: var(--light-color);
+    color: var(--light-on-color, #141218);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--light-color) 42%, transparent);
+  }
+
+  .light-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .light-sub {
+    font-size: 12px;
+    color: var(--md-sys-color-on-surface-variant);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+
+  .light-sub-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .cap-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Interactive Color & Temperature Studio Panel */
+  .studio-panel {
+    position: sticky;
+    top: calc(var(--header-height) + 18px);
+  }
+
+  .color-pad-wrap {
+    position: relative;
+    width: 100%;
+    height: 196px;
+    max-height: 230px;
+    border-radius: 22px;
+    overflow: hidden;
+    touch-action: none;
+    cursor: crosshair;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+    margin-bottom: 14px;
+  }
+
+  .color-pad-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .color-pad-thumb {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 42px));
+    justify-content: space-between;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .swatch-btn {
+    width: 100%;
+    max-width: 42px;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    transition: transform 160ms var(--md-sys-motion-spring), border-color 160ms;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  }
+
+  .swatch-btn:hover { transform: scale(1.12); }
+  .swatch-btn.active { border-color: var(--md-sys-color-on-surface); transform: scale(1.1); }
+
+  .telemetry-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .telemetry-pill {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ==========================================================================
+     ONBOARDING & SELF-SIGNED CERTIFICATE WIZARD CARD
+     ========================================================================== */
+  .wizard-wrap {
+    max-width: 780px;
+    margin: 8px auto 24px;
+  }
+
+  .wizard-card {
+    border-radius: var(--md-sys-shape-card);
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .wizard-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 18px;
+    border-radius: 20px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  .wizard-banner.error-tone {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+
+  .wizard-step {
+    padding: 18px 20px;
+    border-radius: 22px;
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .step-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .step-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+
+  .step-desc {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .step-desc code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .m3-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .m3-input, .m3-textarea {
+    width: 100%;
+    border-radius: 16px;
+    border: 1.5px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    padding: 12px 16px;
+    font-size: 14.5px;
+    outline: none;
+    transition: border-color 180ms, box-shadow 180ms;
+  }
+
+  .m3-input:focus, .m3-textarea:focus {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+  }
+
+  .m3-textarea {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    min-height: 96px;
+    resize: vertical;
+  }
+
+  .pair-progress {
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container-highest);
+    overflow: hidden;
+  }
+
+  .pair-progress-bar {
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--md-sys-color-primary);
+    width: 0%;
+    transition: width 300ms linear;
+  }
+
+  /* ==========================================================================
+     SETTINGS, TONAL PALETTE PREVIEW & DIAGNOSTICS
+     ========================================================================== */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+  }
+
+  .palette-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .palette-tile {
+    border-radius: 16px;
+    padding: 12px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .api-log-box {
+    max-height: 240px;
+    overflow-y: auto;
+    border-radius: 18px;
+    background: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .log-entry {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    word-break: break-word;
+  }
+
+  .log-time { color: var(--md-sys-color-outline); flex-shrink: 0; }
+  .log-tag {
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 10.5px;
+    flex-shrink: 0;
+  }
+  .log-tag.put { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+  .log-tag.sse { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+  .log-tag.err { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+  .log-tag.sys { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+
+  /* Search Input */
+  .search-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: var(--md-sys-shape-pill);
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+    min-width: 240px;
+  }
+
+  .search-pill input {
+    border: none;
+    background: transparent;
+    outline: none;
+    width: 100%;
+    font-size: 14px;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  /* Toast Snackbar (M3 Inverse Surface Pill) */
+  .snackbar {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 120px);
+    z-index: 90;
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    padding: 12px 20px;
+    border-radius: var(--md-sys-shape-pill);
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 280ms var(--md-sys-motion-spring), opacity 220ms;
+    max-width: calc(100vw - 32px);
+  }
+
+  .snackbar.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ==========================================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================================== */
+  @media (max-width: 960px) {
+    .detail-layout {
+      grid-template-columns: 1fr;
+    }
+    .studio-panel {
+      position: static;
+    }
+  }
+
+  @media (max-width: 839px) {
+    .nav-rail { display: none; }
+    .bottom-nav { display: flex; }
+    .mobile-brand { display: grid; }
+    .main-column {
+      margin-left: 0;
+      padding-bottom: calc(var(--bottom-bar-height) + 16px);
+    }
+    .top-bar {
+      padding: 10px 14px;
+      gap: 8px;
+    }
+    .top-bar-left {
+      gap: 10px;
+      flex: 1;
+    }
+    .top-bar-actions {
+      gap: 6px;
+    }
+    .demo-toggle-pill {
+      height: 36px;
+      padding: 0 10px 0 8px;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+    }
+    .page-title { font-size: 18px; }
+    .page-subtitle { font-size: 11.5px; }
+    .view-container {
+      padding: 14px 14px 32px;
+    }
+    .rooms-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .settings-grid {
+      grid-template-columns: 1fr;
+    }
+    .hero-strip {
+      padding: 16px 18px;
+    }
+    .demo-label-long { display: none; }
+    .snackbar {
+      bottom: calc(var(--bottom-bar-height) + 14px);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .mobile-brand { display: none; }
+    #headerSyncBtn { display: none; }
+  }
+
+  @media (max-width: 440px) {
+    .palette-strip {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .swatch-grid {
+      grid-template-columns: repeat(4, minmax(0, 44px));
+      justify-content: space-around;
+    }
+    .search-pill {
+      min-width: 0;
+      width: 100%;
+    }
+  }
+
+  @media (min-width: 1640px) {
+    .rooms-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>
+</head>
+<body>
+<div class="ambient-backdrop" aria-hidden="true"></div>
+
+<div class="app-shell">
+  <!-- M3 Navigation Rail (Desktop / Ultrawide >= 840px) -->
+  <nav class="nav-rail" aria-label="Primary navigation">
+    <button class="rail-brand" data-nav="home" title="Hue Material You">
+      <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6A4.997 4.997 0 0 1 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.16-2.15 4.1z"/></svg>
+    </button>
+
+    <div class="rail-items" id="railNavItems"></div>
+
+    <div class="rail-footer">
+      <button class="seed-indicator-btn" id="railSeedBtn" data-nav="settings" title="Dynamic Material You accent color">
+        <span class="seed-dot" id="railSeedDot"></span>
+      </button>
+      <button class="icon-btn" id="railThemeBtn" title="Toggle Light / Dark theme" aria-label="Toggle Light or Dark theme">
+        <svg class="icon" id="railThemeIcon" viewBox="0 0 24 24"></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Column -->
+  <div class="main-column">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="mobile-brand" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+        </div>
+        <div class="page-title-group">
+          <h1 class="page-title" id="topBarTitle">Home</h1>
+          <div class="page-subtitle" id="topBarSubtitle">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Initializing...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-bar-actions">
+        <button class="demo-toggle-pill" id="demoModeToggle" role="switch" aria-checked="false" title="Toggle Mock Demo Mode (no physical bridge needed)">
+          <span class="mini-switch" aria-hidden="true"></span>
+          <span>Demo<span class="demo-label-long"> Mode</span></span>
+        </button>
+
+        <button class="icon-btn" id="headerSyncBtn" title="Sync Bridge State" aria-label="Sync Bridge State">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+
+        <button class="icon-btn" id="headerThemeBtn" title="Switch Light / Dark theme" aria-label="Switch Light or Dark theme">
+          <svg class="icon" id="headerThemeIcon" viewBox="0 0 24 24"></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="view-container" id="viewContainer"></main>
+  </div>
+
+  <!-- M3 Bottom Navigation Bar (Compact / Mobile < 840px) -->
+  <nav class="bottom-nav" id="bottomNavItems" aria-label="Mobile navigation"></nav>
+</div>
+
+<!-- M3 Snackbar -->
+<div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+
+<!-- Hidden file input for JSON import -->
+<input type="file" id="configImportInput" accept=".json,application/json" class="hidden">
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     1. COLOR SCIENCE: CIE xy <-> sRGB/Hex, KELVIN <-> MIREK, OKLCH/HCT M3 PALETTE
+     ========================================================================== */
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+  function hexToRgb(hex) {
+    const clean = String(hex || '#6750a4').replace('#', '').trim();
+    const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+    const n = parseInt(full.slice(0, 6), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbToHex(r, g, b) {
+    const to2 = v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0');
+    return '#' + to2(r) + to2(g) + to2(b);
+  }
+
+  function srgbToLinear(c) {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function linearToSrgb(c) {
+    const v = clamp(c, 0, 1);
+    const s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    return Math.round(clamp(s, 0, 1) * 255);
+  }
+
+  // Relative luminance (WCAG) & CIELAB L* (Material HCT Tone 0..100)
+  function relativeLuminance(r, g, b) {
+    return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
+  }
+
+  function lstarFromY(y) {
+    const e = 216 / 24389;
+    const k = 24389 / 27;
+    return y <= e ? y * k : 116 * Math.cbrt(y) - 16;
+  }
+
+  function yFromLstar(lstar) {
+    const ft = (lstar + 16) / 116;
+    const e = 216 / 24389;
+    const k = 24389 / 27;
+    return lstar <= 8 ? lstar / k : ft * ft * ft;
+  }
+
+  function contrastingTextColor(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    // Exact WCAG contrast crossover between #141218 (L~0.008) and #ffffff (L=1.0)
+    return relativeLuminance(r, g, b) > 0.19 ? '#141218' : '#ffffff';
+  }
+
+  // Philips Hue Wide RGB D65 CIE xy <-> sRGB conversion (with Gamut C clamping)
+  const HUE_GAMUT_C = {
+    r: { x: 0.6915, y: 0.3083 },
+    g: { x: 0.17,   y: 0.70 },
+    b: { x: 0.1532, y: 0.0475 }
+  };
+
+  function cross2d(p1, p2) {
+    return p1.x * p2.y - p1.y * p2.x;
+  }
+
+  function pointInTriangle(p, a, b, c) {
+    const v1 = { x: b.x - a.x, y: b.y - a.y };
+    const v2 = { x: c.x - a.x, y: c.y - a.y };
+    const q = { x: p.x - a.x, y: p.y - a.y };
+    const denom = cross2d(v1, v2);
+    if (Math.abs(denom) < 1e-9) return false;
+    const s = cross2d(q, v2) / denom;
+    const t = cross2d(v1, q) / denom;
+    return s >= 0 && t >= 0 && (s + t) <= 1;
+  }
+
+  function closestPointOnSegment(a, b, p) {
+    const ap = { x: p.x - a.x, y: p.y - a.y };
+    const ab = { x: b.x - a.x, y: b.y - a.y };
+    const ab2 = ab.x * ab.x + ab.y * ab.y;
+    const t = clamp((ap.x * ab.x + ap.y * ab.y) / (ab2 || 1), 0, 1);
+    return { x: a.x + ab.x * t, y: a.y + ab.y * t };
+  }
+
+  function clampToHueGamut(x, y) {
+    const p = { x: clamp(x, 0.01, 0.99), y: clamp(y, 0.01, 0.99) };
+    const { r, g, b } = HUE_GAMUT_C;
+    if (pointInTriangle(p, r, g, b)) return p;
+    const pts = [
+      closestPointOnSegment(r, g, p),
+      closestPointOnSegment(g, b, p),
+      closestPointOnSegment(b, r, p)
+    ];
+    let best = pts[0], bestDist = Infinity;
+    for (const c of pts) {
+      const d = (p.x - c.x) ** 2 + (p.y - c.y) ** 2;
+      if (d < bestDist) { bestDist = d; best = c; }
+    }
+    return best;
+  }
+
+  function rgbToXy(r, g, b) {
+    const R = srgbToLinear(r);
+    const G = srgbToLinear(g);
+    const B = srgbToLinear(b);
+    // Wide RGB D65 matrix recommended by Signify Hue API
+    const X = R * 0.664511 + G * 0.154324 + B * 0.162028;
+    const Y = R * 0.283881 + G * 0.668433 + B * 0.047685;
+    const Z = R * 0.000088 + G * 0.072310 + B * 0.986039;
+    const sum = X + Y + Z;
+    if (sum < 1e-6) return { x: 0.3127, y: 0.3290 };
+    const clamped = clampToHueGamut(X / sum, Y / sum);
+    return {
+      x: Number(clamped.x.toFixed(4)),
+      y: Number(clamped.y.toFixed(4))
+    };
+  }
+
+  function xyToRgb(x, y, bri = 1) {
+    const pt = clampToHueGamut(x, y);
+    const z = 1 - pt.x - pt.y;
+    const Y = clamp(bri, 0.05, 1);
+    const X = (Y / pt.y) * pt.x;
+    const Z = (Y / pt.y) * z;
+    // Inverse Wide RGB D65 matrix
+    let r = X * 1.656492 - Y * 0.354851 - Z * 0.255038;
+    let g = -X * 0.707196 + Y * 1.655397 + Z * 0.036152;
+    let b = X * 0.051713 - Y * 0.121364 + Z * 1.011530;
+
+    // Normalize so UI swatch preserves true chromaticity at full vibrancy
+    const maxC = Math.max(r, g, b, 1e-6);
+    if (maxC > 1) { r /= maxC; g /= maxC; b /= maxC; }
+    r = Math.max(0, r); g = Math.max(0, g); b = Math.max(0, b);
+    const peak = Math.max(r, g, b, 1e-6);
+    if (peak > 0 && peak < 1) { r /= peak; g /= peak; b /= peak; }
+
+    const sr = linearToSrgb(r);
+    const sg = linearToSrgb(g);
+    const sb = linearToSrgb(b);
+    return { r: sr, g: sg, b: sb, hex: rgbToHex(sr, sg, sb) };
+  }
+
+  // Kelvin <-> Mirek (153..500) & Blackbody RGB approximation
+  const MIREK_MIN = 153;
+  const MIREK_MAX = 500;
+
+  function kelvinToMirek(kelvin) {
+    return clamp(Math.round(1000000 / clamp(kelvin, 2000, 6536)), MIREK_MIN, MIREK_MAX);
+  }
+
+  function mirekToKelvin(mirek) {
+    return Math.round(1000000 / clamp(mirek, MIREK_MIN, MIREK_MAX));
+  }
+
+  function kelvinToRgb(kelvin) {
+    const t = clamp(kelvin, 1800, 7000) / 100;
+    let r, g, b;
+    if (t <= 66) {
+      r = 255;
+      g = 99.4708025861 * Math.log(t) - 161.1195681661;
+      b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+    } else {
+      r = 329.698727446 * Math.pow(t - 60, -0.1332047592);
+      g = 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+      b = 255;
+    }
+    const sr = clamp(Math.round(r), 0, 255);
+    const sg = clamp(Math.round(g), 0, 255);
+    const sb = clamp(Math.round(b), 0, 255);
+    return { r: sr, g: sg, b: sb, hex: rgbToHex(sr, sg, sb) };
+  }
+
+  function mirekToRgb(mirek) {
+    return kelvinToRgb(mirekToKelvin(mirek));
+  }
+
+  function hsvToRgb(h, s, v) {
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (h < 60) [r1, g1, b1] = [c, x, 0];
+    else if (h < 120) [r1, g1, b1] = [x, c, 0];
+    else if (h < 180) [r1, g1, b1] = [0, c, x];
+    else if (h < 240) [r1, g1, b1] = [0, x, c];
+    else if (h < 300) [r1, g1, b1] = [x, 0, c];
+    else [r1, g1, b1] = [c, 0, x];
+    const r = Math.round((r1 + m) * 255);
+    const g = Math.round((g1 + m) * 255);
+    const b = Math.round((b1 + m) * 255);
+    return { r, g, b, hex: rgbToHex(r, g, b) };
+  }
+
+  function rgbToHsv(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    const d = max - min;
+    let h = 0;
+    if (d !== 0) {
+      if (max === rn) h = 60 * (((gn - bn) / d) % 6);
+      else if (max === gn) h = 60 * ((bn - rn) / d + 2);
+      else h = 60 * ((rn - gn) / d + 4);
+    }
+    if (h < 0) h += 360;
+    const s = max === 0 ? 0 : d / max;
+    return { h, s, v: max };
+  }
+
+  /* --------------------------------------------------------------------------
+     Inline OKLCH / HCT-calibrated Material Design 3 Dynamic Tonal Generator
+     Converts sRGB <-> OKLab/OKLCH and solves for exact CIELAB L* Tone (0..100)
+     so every M3 token achieves authentic hue fidelity + WCAG contrast guarantees.
+     -------------------------------------------------------------------------- */
+  function rgbToOklch(r, g, b) {
+    const lr = srgbToLinear(r), lg = srgbToLinear(g), lb = srgbToLinear(b);
+    const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+    const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+    const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+    const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+    const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+    const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+    const b2 = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+    const C = Math.hypot(a, b2);
+    let H = Math.atan2(b2, a) * (180 / Math.PI);
+    if (H < 0) H += 360;
+    return { L, C, H };
+  }
+
+  function oklchToLinearRgb(L, C, Hdeg) {
+    const hRad = (Hdeg * Math.PI) / 180;
+    const a = C * Math.cos(hRad);
+    const b = C * Math.sin(hRad);
+    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const s = s_ * s_ * s_;
+    return {
+      r: +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      b: -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+    };
+  }
+
+  function inSrgbGamut(rgb) {
+    return rgb.r >= -0.0005 && rgb.r <= 1.0005 &&
+           rgb.g >= -0.0005 && rgb.g <= 1.0005 &&
+           rgb.b >= -0.0005 && rgb.b <= 1.0005;
+  }
+
+  // Solve for an in-gamut sRGB color at perceptual hue H, max chroma C, and exact HCT Tone (0..100)
+  function hctToneHex(hueDeg, targetChroma, tone) {
+    if (tone <= 0.5) return '#000000';
+    if (tone >= 99.5) return '#ffffff';
+    const targetY = yFromLstar(tone);
+
+    // Binary search OKLab lightness L to match exact target luminance Y, reducing chroma smoothly if out of sRGB gamut
+    const solveForChroma = (chroma) => {
+      let lo = 0.0, hi = 1.0;
+      let bestRgb = { r: 0, g: 0, b: 0 };
+      for (let i = 0; i < 16; i++) {
+        const mid = (lo + hi) * 0.5;
+        const rgb = oklchToLinearRgb(mid, chroma, hueDeg);
+        const y = 0.2126 * clamp(rgb.r, 0, 1) + 0.7152 * clamp(rgb.g, 0, 1) + 0.0722 * clamp(rgb.b, 0, 1);
+        bestRgb = rgb;
+        if (y < targetY) lo = mid; else hi = mid;
+      }
+      return bestRgb;
+    };
+
+    let cLo = 0, cHi = targetChroma;
+    let rgb = solveForChroma(targetChroma);
+    if (!inSrgbGamut(rgb)) {
+      for (let i = 0; i < 12; i++) {
+        const cMid = (cLo + cHi) * 0.5;
+        const candidate = solveForChroma(cMid);
+        if (inSrgbGamut(candidate)) { cLo = cMid; rgb = candidate; }
+        else { cHi = cMid; }
+      }
+    }
+    return rgbToHex(linearToSrgb(rgb.r), linearToSrgb(rgb.g), linearToSrgb(rgb.b));
+  }
+
+  function generateM3Scheme(seedHex, isDark) {
+    const { r, g, b } = hexToRgb(seedHex);
+    const seed = rgbToOklch(r, g, b);
+    const hue = Number.isFinite(seed.H) ? seed.H : 275;
+    // Keep vibrant expressive chroma for colorful lights, gently boosted for warm whites
+    const pChroma = clamp(Math.max(seed.C, 0.085), 0.085, 0.19);
+    const sChroma = clamp(pChroma * 0.36, 0.032, 0.068);
+    const tHue = (hue + 58) % 360;
+    const tChroma = clamp(pChroma * 0.62, 0.06, 0.125);
+    const nChroma = clamp(pChroma * 0.10, 0.008, 0.018);
+    const nvChroma = clamp(pChroma * 0.18, 0.014, 0.030);
+    const errHue = 26;
+    const errChroma = 0.17;
+
+    const T = (h, c, tone) => hctToneHex(h, c, tone);
+
+    if (isDark) {
+      return {
+        seedHex,
+        '--md-sys-color-primary': T(hue, pChroma, 80),
+        '--md-sys-color-on-primary': T(hue, pChroma, 20),
+        '--md-sys-color-primary-container': T(hue, pChroma, 30),
+        '--md-sys-color-on-primary-container': T(hue, pChroma, 90),
+
+        '--md-sys-color-secondary': T(hue, sChroma, 80),
+        '--md-sys-color-on-secondary': T(hue, sChroma, 20),
+        '--md-sys-color-secondary-container': T(hue, sChroma, 30),
+        '--md-sys-color-on-secondary-container': T(hue, sChroma, 90),
+
+        '--md-sys-color-tertiary': T(tHue, tChroma, 80),
+        '--md-sys-color-on-tertiary': T(tHue, tChroma, 20),
+        '--md-sys-color-tertiary-container': T(tHue, tChroma, 30),
+        '--md-sys-color-on-tertiary-container': T(tHue, tChroma, 90),
+
+        '--md-sys-color-surface': T(hue, nChroma, 7),
+        '--md-sys-color-surface-dim': T(hue, nChroma, 6),
+        '--md-sys-color-surface-bright': T(hue, nChroma, 24),
+        '--md-sys-color-surface-container-lowest': T(hue, nChroma, 4),
+        '--md-sys-color-surface-container-low': T(hue, nChroma, 10),
+        '--md-sys-color-surface-container': T(hue, nChroma, 13),
+        '--md-sys-color-surface-container-high': T(hue, nChroma, 17),
+        '--md-sys-color-surface-container-highest': T(hue, nChroma, 22),
+
+        '--md-sys-color-on-surface': T(hue, nChroma, 91),
+        '--md-sys-color-on-surface-variant': T(hue, nvChroma, 80),
+        '--md-sys-color-outline': T(hue, nvChroma, 60),
+        '--md-sys-color-outline-variant': T(hue, nvChroma, 30),
+
+        '--md-sys-color-inverse-surface': T(hue, nChroma, 90),
+        '--md-sys-color-inverse-on-surface': T(hue, nChroma, 20),
+        '--md-sys-color-inverse-primary': T(hue, pChroma, 40),
+
+        '--md-sys-color-error': T(errHue, errChroma, 80),
+        '--md-sys-color-on-error': T(errHue, errChroma, 20),
+        '--md-sys-color-error-container': T(errHue, errChroma, 30),
+        '--md-sys-color-on-error-container': T(errHue, errChroma, 90)
+      };
+    } else {
+      return {
+        seedHex,
+        '--md-sys-color-primary': T(hue, pChroma, 40),
+        '--md-sys-color-on-primary': T(hue, pChroma, 100),
+        '--md-sys-color-primary-container': T(hue, pChroma, 90),
+        '--md-sys-color-on-primary-container': T(hue, pChroma, 12),
+
+        '--md-sys-color-secondary': T(hue, sChroma, 40),
+        '--md-sys-color-on-secondary': T(hue, sChroma, 100),
+        '--md-sys-color-secondary-container': T(hue, sChroma, 90),
+        '--md-sys-color-on-secondary-container': T(hue, sChroma, 12),
+
+        '--md-sys-color-tertiary': T(tHue, tChroma, 40),
+        '--md-sys-color-on-tertiary': T(tHue, tChroma, 100),
+        '--md-sys-color-tertiary-container': T(tHue, tChroma, 90),
+        '--md-sys-color-on-tertiary-container': T(tHue, tChroma, 12),
+
+        '--md-sys-color-surface': T(hue, nChroma, 98),
+        '--md-sys-color-surface-dim': T(hue, nChroma, 87),
+        '--md-sys-color-surface-bright': T(hue, nChroma, 98),
+        '--md-sys-color-surface-container-lowest': T(hue, nChroma, 100),
+        '--md-sys-color-surface-container-low': T(hue, nChroma, 95),
+        '--md-sys-color-surface-container': T(hue, nChroma, 93),
+        '--md-sys-color-surface-container-high': T(hue, nChroma, 90),
+        '--md-sys-color-surface-container-highest': T(hue, nChroma, 87),
+
+        '--md-sys-color-on-surface': T(hue, nChroma, 12),
+        '--md-sys-color-on-surface-variant': T(hue, nvChroma, 32),
+        '--md-sys-color-outline': T(hue, nvChroma, 48),
+        '--md-sys-color-outline-variant': T(hue, nvChroma, 80),
+
+        '--md-sys-color-inverse-surface': T(hue, nChroma, 20),
+        '--md-sys-color-inverse-on-surface': T(hue, nChroma, 95),
+        '--md-sys-color-inverse-primary': T(hue, pChroma, 80),
+
+        '--md-sys-color-error': T(errHue, errChroma, 40),
+        '--md-sys-color-on-error': T(errHue, errChroma, 100),
+        '--md-sys-color-error-container': T(errHue, errChroma, 90),
+        '--md-sys-color-on-error-container': T(errHue, errChroma, 12)
+      };
+    }
+  }
+
+  /* ==========================================================================
+     2. INLINE MATERIAL SYMBOLS (SVG PATHS - ZERO EXTERNAL DEPENDENCIES)
+     ========================================================================== */
+  const ICONS = {
+    home: '<path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z"/>',
+    bulb: '<path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/>',
+    palette: '<path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>',
+    settings: '<path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>',
+    sun: '<path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 0-1 1v1a1 1 0 1 0 2 0V3a1 1 0 0 0-1-1zm0 18a1 1 0 0 0-1 1v1a1 1 0 1 0 2 0v-1a1 1 0 0 0-1-1zM4.22 5.64a1 1 0 0 0 1.41-1.41l-.7-.71a1 1 0 1 0-1.42 1.42l.71.7zm14.85 14.85a1 1 0 0 0 1.41-1.41l-.7-.71a1 1 0 0 0-1.42 1.42l.71.7zM2 12a1 1 0 0 0 1 1h1a1 1 0 1 0 0-2H3a1 1 0 0 0-1 1zm18 0a1 1 0 0 0 1 1h1a1 1 0 1 0 0-2h-1a1 1 0 0 0-1 1zM4.93 19.07a1 1 0 0 0 1.41 0l.71-.71a1 1 0 1 0-1.42-1.41l-.7.71a1 1 0 0 0 0 1.41zM18.36 5.64a1 1 0 0 0 1.41 0l.71-.71a1 1 0 1 0-1.41-1.41l-.71.7a1 1 0 0 0 0 1.42z"/>',
+    moon: '<path d="M12.1 22c-5.5 0-10-4.5-10-10 0-4.8 3.4-8.9 8.1-9.8.5-.1 1 .2 1.1.7.1.3 0 .6-.2.9A6.98 6.98 0 0 0 9.6 8.5c0 3.9 3.1 7 7 7 1.3 0 2.6-.4 3.7-1.1.4-.3 1-.2 1.3.2.2.3.2.6.1.9-1.4 3.9-5.2 6.5-9.6 6.5z"/>',
+    check: '<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+    back: '<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>',
+    chevronRight: '<path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>',
+    brightness: '<path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zm0-10c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4z"/>',
+    living: '<path d="M4 18v3h3v-3h10v3h3v-6H4v3zm15-8h3v3h-3v-3zM2 10h3v3H2v-3zm15 3H7V5c0-1.1.9-2 2-2h6c1.1 0 2 .9 2 2v8z"/>',
+    bedroom: '<path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/>',
+    office: '<path d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/>',
+    kitchen: '<path d="M8.1 13.34 10.93 10.5 3.91 3.5a4.008 4.008 0 0 0 0 5.66l4.19 4.18zm6.78-1.81c1.53.71 3.68.21 5.27-1.38 1.91-1.91 2.28-4.65.81-6.12-1.46-1.46-4.2-1.1-6.12.81-1.59 1.59-2.09 3.74-1.38 5.27L3.7 19.87l1.41 1.41L12 14.41l6.88 6.88 1.41-1.41L13.41 13l1.47-1.47z"/>',
+    garden: '<path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z"/>',
+    zone: '<path d="M12 2 1 21h22L12 2zm0 4.8L18.53 19H5.47L12 6.8z"/>',
+    power: '<path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17A8.932 8.932 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/>',
+    shield: '<path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>',
+    link: '<path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>',
+    download: '<path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
+    upload: '<path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/>',
+    search: '<path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>',
+    sparkle: '<path d="m19 9 1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/>',
+    openNew: '<path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>'
+  };
+
+  function iconSvg(name, cls = 'icon') {
+    return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.bulb}</svg>`;
+  }
+
+  function roomIconName(archetype) {
+    const map = {
+      living_room: 'living',
+      bedroom: 'bedroom',
+      office: 'office',
+      kitchen: 'kitchen',
+      garden: 'garden',
+      terrace: 'garden',
+      recreation: 'sparkle',
+      zone: 'zone'
+    };
+    return map[archetype] || 'home';
+  }
+
+  /* ==========================================================================
+     3. SAFE LOCALSTORAGE PERSISTENCE & CONFIG EXPORT/IMPORT
+     ========================================================================== */
+  const STORAGE_KEY = 'hue_m3_portable_config_v1';
+
+  const memoryStorage = {};
+  function safeGetStorage(key) {
+    try { return window.localStorage.getItem(key); }
+    catch { return memoryStorage[key] || null; }
+  }
+  function safeSetStorage(key, val) {
+    try { window.localStorage.setItem(key, val); }
+    catch { memoryStorage[key] = val; }
+  }
+
+  function loadConfig() {
+    const defaults = {
+      bridgeIp: '192.168.0.96',
+      appKey: '',
+      clientKey: '',
+      themeMode: 'system', // 'system' | 'light' | 'dark'
+      startupView: 'home', // 'home' | 'lights' | 'scenes' | 'settings' | 'group:<id>' | 'light:<id>'
+      demoMode: false
+    };
+    try {
+      const raw = safeGetStorage(STORAGE_KEY);
+      if (raw) Object.assign(defaults, JSON.parse(raw));
+    } catch {}
+    // Allow URL hash/query ?demo=1 to activate demo immediately
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('demo') === '1' || window.location.hash.includes('demo')) {
+        defaults.demoMode = true;
+      }
+    } catch {}
+    return defaults;
+  }
+
+  function saveConfig(cfg) {
+    safeSetStorage(STORAGE_KEY, JSON.stringify({
+      bridgeIp: cfg.bridgeIp,
+      appKey: cfg.appKey,
+      clientKey: cfg.clientKey || '',
+      themeMode: cfg.themeMode,
+      startupView: cfg.startupView || 'home',
+      demoMode: cfg.demoMode
+    }));
+  }
+
+  /* ==========================================================================
+     4. RICH MOCK DEMO DATASET (AUTHENTIC HUE CLIP API v2 SCHEMA)
+     ========================================================================== */
+  function createMockBridgeData() {
+    const rooms = [
+      { id: 'room-living', type: 'room', metadata: { name: 'Living Room', archetype: 'living_room' }, groupedLightId: 'gl-living', lightIds: ['l-signe', 'l-play', 'l-ceiling-lr', 'l-accent-lr'] },
+      { id: 'room-studio', type: 'room', metadata: { name: 'Studio Office', archetype: 'office' }, groupedLightId: 'gl-studio', lightIds: ['l-desk-strip', 'l-key-bar', 'l-shelf-iris'] },
+      { id: 'room-bedroom', type: 'room', metadata: { name: 'Bedroom', archetype: 'bedroom' }, groupedLightId: 'gl-bedroom', lightIds: ['l-bed-left', 'l-bed-right', 'l-bed-ceiling'] },
+      { id: 'room-kitchen', type: 'room', metadata: { name: 'Kitchen', archetype: 'kitchen' }, groupedLightId: 'gl-kitchen', lightIds: ['l-island-1', 'l-island-2', 'l-counter'] },
+      { id: 'room-patio', type: 'room', metadata: { name: 'Patio & Garden', archetype: 'garden' }, groupedLightId: 'gl-patio', lightIds: ['l-lily-1', 'l-lily-2'] }
+    ];
+
+    const zones = [
+      { id: 'zone-downstairs', type: 'zone', metadata: { name: 'Downstairs', archetype: 'zone' }, groupedLightId: 'gl-downstairs', lightIds: ['l-signe', 'l-play', 'l-ceiling-lr', 'l-accent-lr', 'l-island-1', 'l-island-2', 'l-counter'] },
+      { id: 'zone-cinema', type: 'zone', metadata: { name: 'Entertainment', archetype: 'recreation' }, groupedLightId: 'gl-cinema', lightIds: ['l-signe', 'l-play', 'l-shelf-iris'] }
+    ];
+
+    const lights = {
+      'l-signe': {
+        id: 'l-signe', name: 'Signe Gradient Floor', roomId: 'room-living',
+        on: { on: true }, dimming: { brightness: 82 },
+        color: { xy: rgbToXy(255, 138, 66) }, color_temperature: { mirek: 390, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+      'l-play': {
+        id: 'l-play', name: 'TV Play Gradient Strip', roomId: 'room-living',
+        on: { on: true }, dimming: { brightness: 74 },
+        color: { xy: rgbToXy(255, 92, 118) }, color_temperature: { mirek: 360, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+      'l-ceiling-lr': {
+        id: 'l-ceiling-lr', name: 'Living Ceiling Dome', roomId: 'room-living',
+        on: { on: true }, dimming: { brightness: 58 },
+        color: null, color_temperature: { mirek: 370, mirek_valid: true },
+        effects: { status: 'no_effect' }, capabilities: { color: false, ct: true, dimming: true }
+      },
+      'l-accent-lr': {
+        id: 'l-accent-lr', name: 'Bookshelf Go Lamp', roomId: 'room-living',
+        on: { on: true }, dimming: { brightness: 68 },
+        color: { xy: rgbToXy(255, 166, 77) }, color_temperature: { mirek: 410, mirek_valid: false },
+        effects: { status: 'candle' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+
+      'l-desk-strip': {
+        id: 'l-desk-strip', name: 'Desk Lightstrip Plus', roomId: 'room-studio',
+        on: { on: true }, dimming: { brightness: 90 },
+        color: { xy: rgbToXy(58, 198, 255) }, color_temperature: { mirek: 210, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+      'l-key-bar': {
+        id: 'l-key-bar', name: 'Monitor Light Bar', roomId: 'room-studio',
+        on: { on: true }, dimming: { brightness: 84 },
+        color: null, color_temperature: { mirek: 222, mirek_valid: true },
+        effects: { status: 'no_effect' }, capabilities: { color: false, ct: true, dimming: true }
+      },
+      'l-shelf-iris': {
+        id: 'l-shelf-iris', name: 'Studio Iris Accent', roomId: 'room-studio',
+        on: { on: true }, dimming: { brightness: 65 },
+        color: { xy: rgbToXy(126, 108, 255) }, color_temperature: { mirek: 250, mirek_valid: false },
+        effects: { status: 'opal' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+
+      'l-bed-left': {
+        id: 'l-bed-left', name: 'Left Bedside Bloom', roomId: 'room-bedroom',
+        on: { on: true }, dimming: { brightness: 36 },
+        color: { xy: rgbToXy(184, 118, 255) }, color_temperature: { mirek: 440, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+      'l-bed-right': {
+        id: 'l-bed-right', name: 'Right Bedside Bloom', roomId: 'room-bedroom',
+        on: { on: true }, dimming: { brightness: 32 },
+        color: { xy: rgbToXy(236, 128, 200) }, color_temperature: { mirek: 440, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+      'l-bed-ceiling': {
+        id: 'l-bed-ceiling', name: 'Bedroom Ceiling', roomId: 'room-bedroom',
+        on: { on: false }, dimming: { brightness: 45 },
+        color: null, color_temperature: { mirek: 340, mirek_valid: true },
+        effects: { status: 'no_effect' }, capabilities: { color: false, ct: true, dimming: true }
+      },
+
+      'l-island-1': {
+        id: 'l-island-1', name: 'Island Pendant West', roomId: 'room-kitchen',
+        on: { on: false }, dimming: { brightness: 100 },
+        color: null, color_temperature: { mirek: 250, mirek_valid: true },
+        effects: { status: 'no_effect' }, capabilities: { color: false, ct: true, dimming: true }
+      },
+      'l-island-2': {
+        id: 'l-island-2', name: 'Island Pendant East', roomId: 'room-kitchen',
+        on: { on: false }, dimming: { brightness: 100 },
+        color: null, color_temperature: { mirek: 250, mirek_valid: true },
+        effects: { status: 'no_effect' }, capabilities: { color: false, ct: true, dimming: true }
+      },
+      'l-counter': {
+        id: 'l-counter', name: 'Under-Cabinet Strip', roomId: 'room-kitchen',
+        on: { on: false }, dimming: { brightness: 75 },
+        color: null, color_temperature: null,
+        effects: { status: 'no_effect' }, capabilities: { color: false, ct: false, dimming: true }
+      },
+
+      'l-lily-1': {
+        id: 'l-lily-1', name: 'Lily Spot — Maple Tree', roomId: 'room-patio',
+        on: { on: true }, dimming: { brightness: 78 },
+        color: { xy: rgbToXy(52, 211, 153) }, color_temperature: { mirek: 300, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      },
+      'l-lily-2': {
+        id: 'l-lily-2', name: 'Lily Spot — Pergola', roomId: 'room-patio',
+        on: { on: true }, dimming: { brightness: 64 },
+        color: { xy: rgbToXy(45, 212, 191) }, color_temperature: { mirek: 300, mirek_valid: false },
+        effects: { status: 'no_effect' }, capabilities: { color: true, ct: true, dimming: true }
+      }
+    };
+
+    const scenes = [
+      { id: 'sc-savanna', name: 'Savanna Sunset', groupId: 'room-living', active: true, colors: ['#ff7a45', '#ff4d6d', '#ffb347'], brightness: 76 },
+      { id: 'sc-soho', name: 'Soho', groupId: 'room-living', active: false, colors: ['#e84a9b', '#7b4dff', '#ff8c42'], brightness: 72 },
+      { id: 'sc-relax', name: 'Relax', groupId: 'room-living', active: false, colors: ['#ffb969', '#ffcf8f', '#f4a261'], brightness: 56 },
+      { id: 'sc-read', name: 'Read', groupId: 'room-living', active: false, colors: ['#ffe5c4', '#ffd8a8', '#fff0db'], brightness: 86 },
+
+      { id: 'sc-arctic', name: 'Arctic Aurora', groupId: 'room-studio', active: true, colors: ['#38bdf8', '#818cf8', '#2dd4bf'], brightness: 84 },
+      { id: 'sc-concentrate', name: 'Concentrate', groupId: 'room-studio', active: false, colors: ['#dbeafe', '#e0f2fe', '#f0f9ff'], brightness: 96 },
+      { id: 'sc-tokyo', name: 'Tokyo', groupId: 'room-studio', active: false, colors: ['#f43f5e', '#3b82f6', '#a855f7'], brightness: 78 },
+
+      { id: 'sc-galaxy', name: 'Galaxy', groupId: 'room-bedroom', active: true, colors: ['#a855f7', '#ec4899', '#6366f1'], brightness: 36 },
+      { id: 'sc-nightlight', name: 'Nightlight', groupId: 'room-bedroom', active: false, colors: ['#fb923c', '#ea580c', '#c2410c'], brightness: 12 },
+      { id: 'sc-spring', name: 'Spring Blossom', groupId: 'room-bedroom', active: false, colors: ['#f9a8d4', '#fbcfe8', '#fde68a'], brightness: 62 },
+
+      { id: 'sc-energize', name: 'Energize', groupId: 'room-kitchen', active: false, colors: ['#e0f2fe', '#f8fafc', '#bae6fd'], brightness: 100 },
+      { id: 'sc-bright', name: 'Bright', groupId: 'room-kitchen', active: false, colors: ['#fff4e0', '#ffebd2', '#ffffff'], brightness: 95 },
+
+      { id: 'sc-emerald', name: 'Emerald Oasis', groupId: 'room-patio', active: true, colors: ['#34d399', '#2dd4bf', '#10b981'], brightness: 72 },
+      { id: 'sc-miami', name: 'Miami Dusk', groupId: 'room-patio', active: false, colors: ['#f472b6', '#fb7185', '#38bdf8'], brightness: 80 }
+    ];
+
+    return { rooms, zones, lights, scenes };
+  }
+
+  /* ==========================================================================
+     5. APPLICATION STATE & RATE-LIMITED DEBOUNCED BRIDGE CLIENT
+     ========================================================================== */
+  const USER_LOCK_MS = 1500;
+
+  const app = {
+    config: loadConfig(),
+    view: 'home', // 'home' | 'room' | 'lights' | 'scenes' | 'settings'
+    startupApplied: false,
+    homeFilter: 'all', // 'all' | 'rooms' | 'zones'
+    lightsFilter: 'all', // 'all' | 'on' | 'off' | 'color' | 'ct'
+    lightsQuery: '',
+    activeGroupId: 'room-living',
+    selectedLightId: null, // null means "entire room" in room detail studio
+    studioTab: 'color', // 'color' | 'ct' | 'effects'
+    connectionState: 'idle', // 'idle' | 'demo' | 'live' | 'polling' | 'tls_error' | 'auth_error' | 'unconfigured'
+    connectionMessage: '',
+    pairing: { active: false, secondsLeft: 0, timerId: null, status: '' },
+    data: { rooms: [], zones: [], lights: {}, scenes: [] },
+    logs: [],
+    currentScheme: null,
+    activeSeedHex: '#ff8a42',
+    putCounters: { sent: 0, coalesced: 0 },
+    debounceMap: new Map(), // resourceKey -> { timer, payload, path }
+    lastUserInteractionTimestamp: new Map(), // resourceKey -> timestamp (ms)
+    inFlightPuts: new Map(), // resourceKey -> boolean
+    pendingAfterFlight: new Map(), // resourceKey -> { path, payload }
+    sseAbort: null,
+    pollIntervalId: null,
+    toastTimer: null
+  };
+
+  function markUserInteraction(resourceKey) {
+    if (resourceKey) app.lastUserInteractionTimestamp.set(resourceKey, Date.now());
+  }
+
+  function isResourceLocked(resourceKey) {
+    if (!resourceKey) return false;
+    const lastTs = app.lastUserInteractionTimestamp.get(resourceKey) || 0;
+    if (Date.now() - lastTs < USER_LOCK_MS) return true;
+    if (app.debounceMap.has(resourceKey)) return true;
+    if (app.inFlightPuts.get(resourceKey)) return true;
+    return false;
+  }
+
+  function applyStartupViewOnce() {
+    if (app.startupApplied) return;
+    app.startupApplied = true;
+    const pref = String(app.config.startupView || 'home');
+    if (['home', 'lights', 'scenes', 'settings'].includes(pref)) {
+      app.view = pref;
+      return;
+    }
+    if (pref.startsWith('group:')) {
+      const gid = pref.slice(6);
+      if (getGroupById(gid)) {
+        app.activeGroupId = gid;
+        app.selectedLightId = null;
+        app.view = 'room';
+      }
+      return;
+    }
+    if (pref.startsWith('light:')) {
+      const lid = pref.slice(6);
+      const l = app.data.lights[lid];
+      if (l) {
+        if (l.roomId && getGroupById(l.roomId)) {
+          app.activeGroupId = l.roomId;
+          app.selectedLightId = l.id;
+          app.view = 'room';
+        } else {
+          app.selectedLightId = l.id;
+          app.view = 'lights';
+        }
+        requestAnimationFrame(() => {
+          const card = document.querySelector(`[data-light-card="${CSS.escape(l.id)}"]`);
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+    }
+  }
+
+  function addLog(tag, message) {
+    const now = new Date();
+    const t = now.toTimeString().slice(0, 8);
+    app.logs.unshift({ time: t, tag, message });
+    if (app.logs.length > 60) app.logs.pop();
+    const box = document.getElementById('apiLogBox');
+    if (box) box.innerHTML = renderLogEntriesHtml();
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('snackbar');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(app.toastTimer);
+    app.toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  /* Helper: Extract light display hex & capabilities */
+  function getLightColorHex(light) {
+    if (!light) return '#ffd28e';
+    if (light.color && light.color.xy && (!light.color_temperature || !light.color_temperature.mirek_valid)) {
+      return xyToRgb(light.color.xy.x, light.color.xy.y, 1).hex;
+    }
+    if (light.color_temperature && light.color_temperature.mirek) {
+      return mirekToRgb(light.color_temperature.mirek).hex;
+    }
+    return '#ffd494';
+  }
+
+  function getGroupById(id) {
+    return app.data.rooms.find(r => r.id === id) || app.data.zones.find(z => z.id === id) || null;
+  }
+
+  function getGroupLights(group) {
+    if (!group) return [];
+    return (group.lightIds || []).map(id => app.data.lights[id]).filter(Boolean);
+  }
+
+  function getGroupSummary(group) {
+    const list = getGroupLights(group);
+    const onLights = list.filter(l => l.on && l.on.on);
+    const anyOn = onLights.length > 0;
+    const avgBri = anyOn
+      ? Math.round(onLights.reduce((acc, l) => acc + (l.dimming ? l.dimming.brightness : 100), 0) / onLights.length)
+      : (list.length ? Math.round(list.reduce((acc, l) => acc + (l.dimming ? l.dimming.brightness : 100), 0) / list.length) : 0);
+
+    // Dominant color: prefer highest-saturation + brightest active light
+    let dominantHex = '#6750a4';
+    const pool = anyOn ? onLights : list;
+    let bestScore = -1;
+    for (const l of pool) {
+      const hex = getLightColorHex(l);
+      const { r, g, b } = hexToRgb(hex);
+      const { s } = rgbToHsv(r, g, b);
+      const bri = l.dimming ? l.dimming.brightness : 80;
+      const score = (s * 1.4 + 0.25) * (bri / 100 + 0.3);
+      if (score > bestScore) { bestScore = score; dominantHex = hex; }
+    }
+    return { total: list.length, onCount: onLights.length, anyOn, brightness: clamp(avgBri, 0, 100), dominantHex, lights: list };
+  }
+
+  /* ==========================================================================
+     6. DYNAMIC MATERIAL YOU THEME APPLICATION
+     ========================================================================== */
+  function isDarkActive() {
+    if (app.config.themeMode === 'dark') return true;
+    if (app.config.themeMode === 'light') return false;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function computeActiveSeedHex() {
+    const activeGroup = getGroupById(app.activeGroupId);
+    if (activeGroup) {
+      const sum = getGroupSummary(activeGroup);
+      if (sum.anyOn) return sum.dominantHex;
+    }
+    // Fallback to first lit room
+    for (const r of app.data.rooms) {
+      const s = getGroupSummary(r);
+      if (s.anyOn) return s.dominantHex;
+    }
+    return '#6750a4';
+  }
+
+  function applyDynamicTheme(forceSeedHex = null) {
+    const seedHex = forceSeedHex || computeActiveSeedHex();
+    const dark = isDarkActive();
+    app.activeSeedHex = seedHex;
+    const scheme = generateM3Scheme(seedHex, dark);
+    app.currentScheme = scheme;
+
+    const root = document.documentElement;
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    for (const [k, v] of Object.entries(scheme)) {
+      if (k.startsWith('--')) root.style.setProperty(k, v);
+    }
+
+    const seedDot = document.getElementById('railSeedDot');
+    if (seedDot) seedDot.style.background = seedHex;
+
+    const iconHtml = dark ? ICONS.sun : ICONS.moon;
+    const headerThemeIcon = document.getElementById('headerThemeIcon');
+    const railThemeIcon = document.getElementById('railThemeIcon');
+    if (headerThemeIcon) headerThemeIcon.innerHTML = iconHtml;
+    if (railThemeIcon) railThemeIcon.innerHTML = iconHtml;
+  }
+
+  /* ==========================================================================
+     7. HUE BRIDGE CLIP API v2 COMMUNICATION + SSE STREAMING + DEBOUNCED PUTS
+     ========================================================================== */
+  function bridgeBaseUrl() {
+    const ip = (app.config.bridgeIp || '192.168.0.96').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    return `https://${ip}`;
+  }
+
+  async function clipFetch(path, options = {}) {
+    const url = `${bridgeBaseUrl()}${path}`;
+    const headers = Object.assign({
+      'hue-application-key': app.config.appKey
+    }, options.headers || {});
+    if (options.body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    const res = await fetch(url, Object.assign({}, options, { headers }));
+    if (res.status === 401 || res.status === 403) {
+      const err = new Error('Unauthorized Hue application key');
+      err.code = 'AUTH_ERROR';
+      throw err;
+    }
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}: ${txt.slice(0, 120)}`);
+    }
+    return res.json();
+  }
+
+  function stopRealtimeSync() {
+    if (app.sseAbort) {
+      app.sseAbort.abort();
+      app.sseAbort = null;
+    }
+    if (app.pollIntervalId) {
+      clearInterval(app.pollIntervalId);
+      app.pollIntervalId = null;
+    }
+  }
+
+  async function syncFromBridge(silent = false) {
+    if (app.config.demoMode) {
+      stopRealtimeSync();
+      if (!app.data.rooms.length) {
+        app.data = createMockBridgeData();
+      }
+      applyStartupViewOnce();
+      app.connectionState = 'demo';
+      app.connectionMessage = 'Mock Demo Bridge · 5 Rooms · 15 Lights';
+      updateTopBarStatus();
+      applyDynamicTheme();
+      renderCurrentView();
+      return;
+    }
+
+    if (!app.config.bridgeIp || !app.config.appKey) {
+      stopRealtimeSync();
+      app.connectionState = 'unconfigured';
+      app.connectionMessage = 'Bridge setup required';
+      updateTopBarStatus();
+      renderCurrentView();
+      return;
+    }
+
+    try {
+      if (!silent) {
+        app.connectionMessage = `Connecting to ${app.config.bridgeIp}...`;
+        updateTopBarStatus();
+      }
+
+      const [roomsRes, zonesRes, lightsRes, scenesRes, devicesRes] = await Promise.all([
+        clipFetch('/clip/v2/resource/room'),
+        clipFetch('/clip/v2/resource/zone'),
+        clipFetch('/clip/v2/resource/light'),
+        clipFetch('/clip/v2/resource/scene'),
+        clipFetch('/clip/v2/resource/device')
+      ]);
+
+      const deviceToLightIds = {};
+      for (const d of (devicesRes.data || [])) {
+        deviceToLightIds[d.id] = (d.services || []).filter(s => s.rtype === 'light').map(s => s.rid);
+      }
+
+      const lights = {};
+      for (const l of (lightsRes.data || [])) {
+        if (isResourceLocked(`light:${l.id}`) && app.data.lights[l.id]) {
+          lights[l.id] = app.data.lights[l.id];
+          continue;
+        }
+        lights[l.id] = {
+          id: l.id,
+          name: (l.metadata && l.metadata.name) || 'Hue Light',
+          roomId: null,
+          on: l.on || { on: false },
+          dimming: l.dimming ? { brightness: Math.round(l.dimming.brightness) } : null,
+          color: l.color ? { xy: l.color.xy } : null,
+          color_temperature: l.color_temperature || null,
+          effects: l.effects || { status: 'no_effect' },
+          capabilities: {
+            color: Boolean(l.color),
+            ct: Boolean(l.color_temperature),
+            dimming: Boolean(l.dimming)
+          }
+        };
+      }
+
+      const mapGroup = (g, isZone) => {
+        const glSvc = (g.services || []).find(s => s.rtype === 'grouped_light');
+        const lightIds = [];
+        for (const ch of (g.children || [])) {
+          if (ch.rtype === 'light' && lights[ch.rid]) lightIds.push(ch.rid);
+          else if (ch.rtype === 'device' && deviceToLightIds[ch.rid]) {
+            for (const lid of deviceToLightIds[ch.rid]) {
+              if (lights[lid]) lightIds.push(lid);
+            }
+          }
+        }
+        if (!isZone) {
+          for (const lid of lightIds) { if (lights[lid]) lights[lid].roomId = g.id; }
+        }
+        return {
+          id: g.id,
+          type: isZone ? 'zone' : 'room',
+          metadata: g.metadata || { name: 'Unnamed', archetype: isZone ? 'zone' : 'other' },
+          groupedLightId: glSvc ? glSvc.rid : null,
+          lightIds: Array.from(new Set(lightIds))
+        };
+      };
+
+      const rooms = (roomsRes.data || []).map(r => mapGroup(r, false));
+      const zones = (zonesRes.data || []).map(z => mapGroup(z, true));
+
+      const scenes = (scenesRes.data || []).map(sc => {
+        const colors = [];
+        if (sc.palette && sc.palette.color) {
+          for (const c of sc.palette.color.slice(0, 3)) {
+            if (c.color && c.color.xy) colors.push(xyToRgb(c.color.xy.x, c.color.xy.y, 1).hex);
+          }
+        }
+        if (!colors.length && sc.palette && sc.palette.color_temperature) {
+          for (const ct of sc.palette.color_temperature.slice(0, 3)) {
+            if (ct.color_temperature && ct.color_temperature.mirek) {
+              colors.push(mirekToRgb(ct.color_temperature.mirek).hex);
+            }
+          }
+        }
+        if (!colors.length) colors.push('#ffb86c', '#ff79c6', '#8be9fd');
+        return {
+          id: sc.id,
+          name: (sc.metadata && sc.metadata.name) || 'Scene',
+          groupId: sc.group ? sc.group.rid : null,
+          active: sc.status && sc.status.active && sc.status.active !== 'inactive',
+          colors,
+          brightness: 75
+        };
+      });
+
+      app.data = { rooms, zones, lights, scenes };
+      if (!getGroupById(app.activeGroupId) && rooms.length) {
+        app.activeGroupId = rooms[0].id;
+      }
+      applyStartupViewOnce();
+
+      app.connectionState = 'live';
+      app.connectionMessage = `Connected · ${app.config.bridgeIp}`;
+      updateTopBarStatus();
+      applyDynamicTheme();
+      renderCurrentView();
+      if (!silent) addLog('sys', `Synced ${rooms.length} rooms, ${zones.length} zones, ${Object.keys(lights).length} lights from ${app.config.bridgeIp}`);
+
+      startEventStreamAndPolling();
+    } catch (err) {
+      stopRealtimeSync();
+      if (err.code === 'AUTH_ERROR') {
+        app.connectionState = 'auth_error';
+        app.connectionMessage = 'Invalid App Key — Pair again';
+      } else {
+        app.connectionState = 'tls_error';
+        app.connectionMessage = 'TLS / Network error — Authorize certificate';
+      }
+      addLog('err', `Bridge sync failed: ${err.message}`);
+      updateTopBarStatus();
+      renderCurrentView();
+    }
+  }
+
+  // Fetch-based CLIP v2 EventStream + resilient polling fallback
+  function startEventStreamAndPolling() {
+    if (app.config.demoMode) return;
+    if (!app.pollIntervalId) {
+      app.pollIntervalId = setInterval(() => {
+        if (!document.hidden && app.connectionState !== 'tls_error' && app.debounceMap.size === 0 && app.inFlightPuts.size === 0 && !activeSliderDrag) {
+          syncFromBridge(true);
+        }
+      }, 6000);
+    }
+
+    if (app.sseAbort) return;
+    app.sseAbort = new AbortController();
+    const signal = app.sseAbort.signal;
+
+    (async () => {
+      try {
+        const res = await fetch(`${bridgeBaseUrl()}/eventstream/clip/v2`, {
+          headers: {
+            'hue-application-key': app.config.appKey,
+            'Accept': 'text/event-stream'
+          },
+          signal
+        });
+        if (!res.ok || !res.body) throw new Error(`Stream status ${res.status}`);
+        addLog('sse', 'Connected to Hue CLIP v2 EventStream');
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            const dataLines = frame.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim());
+            if (!dataLines.length) continue;
+            try {
+              const events = JSON.parse(dataLines.join('\n'));
+              handleBridgeEvents(events);
+            } catch {}
+          }
+        }
+      } catch (e) {
+        if (!signal.aborted) {
+          app.sseAbort = null;
+          app.connectionState = 'polling';
+          app.connectionMessage = `Polling · ${app.config.bridgeIp}`;
+          updateTopBarStatus();
+          addLog('sse', `EventStream paused (${e.message}); using 6s polling fallback`);
+        }
+      }
+    })();
+  }
+
+  function handleBridgeEvents(events) {
+    let changed = false;
+    for (const ev of (events || [])) {
+      if (ev.type !== 'update' || !Array.isArray(ev.data)) continue;
+      for (const item of ev.data) {
+        if (item.type === 'light' && app.data.lights[item.id]) {
+          if (isResourceLocked(`light:${item.id}`)) continue;
+          const l = app.data.lights[item.id];
+          if (l.roomId) {
+            const parentGroup = getGroupById(l.roomId);
+            if (parentGroup && parentGroup.groupedLightId && isResourceLocked(`gl:${parentGroup.groupedLightId}`)) continue;
+          }
+          if (item.on) l.on = item.on;
+          if (item.dimming) l.dimming = { brightness: Math.round(item.dimming.brightness) };
+          if (item.color) l.color = item.color;
+          if (item.color_temperature) l.color_temperature = item.color_temperature;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      addLog('sse', 'Live state update applied');
+      applyDynamicTheme();
+      renderCurrentView();
+    }
+  }
+
+  /* ~120ms Trailing-Edge Latest-Value PUT Queue with Non-Overlapping In-Flight Lock */
+  function queueBridgePut(resourceKey, path, payload, debounceMs = 120) {
+    markUserInteraction(resourceKey);
+    const existing = app.debounceMap.get(resourceKey);
+    if (existing) {
+      clearTimeout(existing.timer);
+      app.putCounters.coalesced++;
+      // Coalesce so only the most recent target values are sent
+      payload = deepMerge(existing.payload, payload);
+    }
+
+    const timer = setTimeout(() => {
+      app.debounceMap.delete(resourceKey);
+      flushBridgePut(resourceKey, path, payload);
+    }, debounceMs);
+
+    app.debounceMap.set(resourceKey, { timer, payload, path });
+  }
+
+  async function flushBridgePut(resourceKey, path, payload) {
+    if (app.inFlightPuts.get(resourceKey)) {
+      const prev = app.pendingAfterFlight.get(resourceKey);
+      app.putCounters.coalesced++;
+      app.pendingAfterFlight.set(resourceKey, {
+        path,
+        payload: prev ? deepMerge(prev.payload, payload) : payload
+      });
+      markUserInteraction(resourceKey);
+      return;
+    }
+
+    app.inFlightPuts.set(resourceKey, true);
+    markUserInteraction(resourceKey);
+    app.putCounters.sent++;
+    const bodyStr = JSON.stringify(payload);
+
+    try {
+      if (app.config.demoMode) {
+        addLog('put', `[MOCK] PUT ${path} ${bodyStr}`);
+      } else {
+        await clipFetch(path, { method: 'PUT', body: bodyStr });
+        addLog('put', `PUT ${path} ${bodyStr}`);
+      }
+    } catch (err) {
+      addLog('err', `PUT ${path} failed: ${err.message}`);
+      showToast(`Bridge command failed: ${err.message}`);
+    } finally {
+      app.inFlightPuts.delete(resourceKey);
+      markUserInteraction(resourceKey);
+      const nextQueued = app.pendingAfterFlight.get(resourceKey);
+      if (nextQueued) {
+        app.pendingAfterFlight.delete(resourceKey);
+        flushBridgePut(resourceKey, nextQueued.path, nextQueued.payload);
+      }
+    }
+  }
+
+  function deepMerge(target, src) {
+    const out = Object.assign({}, target);
+    for (const [k, v] of Object.entries(src || {})) {
+      if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object') {
+        out[k] = deepMerge(out[k], v);
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  /* ==========================================================================
+     8. OPTIMISTIC CONTROL ACTIONS (60FPS UI + DEBOUNCED BRIDGE PUTS)
+     ========================================================================== */
+  function setGroupPower(groupId, turnOn) {
+    const group = getGroupById(groupId);
+    if (!group) return;
+    app.activeGroupId = groupId;
+    for (const l of getGroupLights(group)) {
+      l.on = { on: turnOn };
+      markUserInteraction(`light:${l.id}`);
+    }
+    if (group.groupedLightId) {
+      queueBridgePut(`gl:${group.groupedLightId}`, `/clip/v2/resource/grouped_light/${group.groupedLightId}`, { on: { on: turnOn } }, 80);
+    }
+    applyDynamicTheme();
+    renderCurrentView();
+  }
+
+  function setGroupBrightness(groupId, brightness, isLiveDrag = false) {
+    const group = getGroupById(groupId);
+    if (!group) return;
+    const bri = clamp(Math.round(brightness), 1, 100);
+    app.activeGroupId = groupId;
+    for (const l of getGroupLights(group)) {
+      l.on = { on: true };
+      if (l.dimming) l.dimming.brightness = bri;
+      markUserInteraction(`light:${l.id}`);
+    }
+    if (group.groupedLightId) {
+      queueBridgePut(
+        `gl:${group.groupedLightId}`,
+        `/clip/v2/resource/grouped_light/${group.groupedLightId}`,
+        { on: { on: true }, dimming: { brightness: bri } },
+        120
+      );
+    }
+    if (!isLiveDrag) {
+      applyDynamicTheme();
+      renderCurrentView();
+    }
+  }
+
+  function setLightPower(lightId, turnOn) {
+    const l = app.data.lights[lightId];
+    if (!l) return;
+    l.on = { on: turnOn };
+    queueBridgePut(`light:${lightId}`, `/clip/v2/resource/light/${lightId}`, { on: { on: turnOn } }, 60);
+    applyDynamicTheme();
+    renderCurrentView();
+  }
+
+  function setLightBrightness(lightId, brightness, isLiveDrag = false) {
+    const l = app.data.lights[lightId];
+    if (!l) return;
+    const bri = clamp(Math.round(brightness), 1, 100);
+    l.on = { on: true };
+    if (l.dimming) l.dimming.brightness = bri;
+    queueBridgePut(
+      `light:${lightId}`,
+      `/clip/v2/resource/light/${lightId}`,
+      { on: { on: true }, dimming: { brightness: bri } },
+      120
+    );
+    if (!isLiveDrag) {
+      applyDynamicTheme();
+      renderCurrentView();
+    }
+  }
+
+  function applyColorToTarget(hex, isLiveDrag = false) {
+    const { r, g, b } = hexToRgb(hex);
+    const xy = rgbToXy(r, g, b);
+
+    if (app.selectedLightId) {
+      const l = app.data.lights[app.selectedLightId];
+      if (!l || !l.capabilities.color) return;
+      l.on = { on: true };
+      l.color = { xy };
+      if (l.color_temperature) l.color_temperature.mirek_valid = false;
+      queueBridgePut(
+        `light:${l.id}`,
+        `/clip/v2/resource/light/${l.id}`,
+        { on: { on: true }, color: { xy } },
+        120
+      );
+    } else {
+      const group = getGroupById(app.activeGroupId);
+      if (!group) return;
+      for (const l of getGroupLights(group)) {
+        if (!l.capabilities.color) continue;
+        l.on = { on: true };
+        l.color = { xy };
+        if (l.color_temperature) l.color_temperature.mirek_valid = false;
+        markUserInteraction(`light:${l.id}`);
+      }
+      if (group.groupedLightId) {
+        queueBridgePut(
+          `gl:${group.groupedLightId}`,
+          `/clip/v2/resource/grouped_light/${group.groupedLightId}`,
+          { on: { on: true }, color: { xy } },
+          120
+        );
+      }
+    }
+
+    applyDynamicTheme(hex);
+    if (isLiveDrag) {
+      updateStudioTelemetry(hex, xy, null);
+    } else {
+      renderCurrentView();
+    }
+  }
+
+  function applyMirekToTarget(mirek, isLiveDrag = false) {
+    const m = clamp(Math.round(mirek), MIREK_MIN, MIREK_MAX);
+    const hex = mirekToRgb(m).hex;
+
+    if (app.selectedLightId) {
+      const l = app.data.lights[app.selectedLightId];
+      if (!l || !l.capabilities.ct) return;
+      l.on = { on: true };
+      l.color_temperature = { mirek: m, mirek_valid: true };
+      queueBridgePut(
+        `light:${l.id}`,
+        `/clip/v2/resource/light/${l.id}`,
+        { on: { on: true }, color_temperature: { mirek: m } },
+        120
+      );
+    } else {
+      const group = getGroupById(app.activeGroupId);
+      if (!group) return;
+      for (const l of getGroupLights(group)) {
+        if (!l.capabilities.ct) continue;
+        l.on = { on: true };
+        l.color_temperature = { mirek: m, mirek_valid: true };
+        markUserInteraction(`light:${l.id}`);
+      }
+      if (group.groupedLightId) {
+        queueBridgePut(
+          `gl:${group.groupedLightId}`,
+          `/clip/v2/resource/grouped_light/${group.groupedLightId}`,
+          { on: { on: true }, color_temperature: { mirek: m } },
+          120
+        );
+      }
+    }
+
+    applyDynamicTheme(hex);
+    if (isLiveDrag) {
+      updateStudioTelemetry(hex, null, m);
+    } else {
+      renderCurrentView();
+    }
+  }
+
+  function applyEffectToTarget(effectName) {
+    const payload = { on: { on: true }, effects: { effect: effectName } };
+    if (app.selectedLightId) {
+      const l = app.data.lights[app.selectedLightId];
+      if (!l) return;
+      l.on = { on: true };
+      l.effects = { status: effectName };
+      queueBridgePut(`light:${l.id}`, `/clip/v2/resource/light/${l.id}`, payload, 80);
+    } else {
+      const group = getGroupById(app.activeGroupId);
+      if (!group) return;
+      for (const l of getGroupLights(group)) {
+        l.on = { on: true };
+        l.effects = { status: effectName };
+        queueBridgePut(`light:${l.id}`, `/clip/v2/resource/light/${l.id}`, payload, 120);
+      }
+    }
+    showToast(effectName === 'no_effect' ? 'Dynamic effect cleared' : `Effect "${effectName}" started`);
+    renderCurrentView();
+  }
+
+  function recallScene(sceneId) {
+    const sc = app.data.scenes.find(s => s.id === sceneId);
+    if (!sc) return;
+    for (const s of app.data.scenes) {
+      if (s.groupId === sc.groupId) s.active = (s.id === sc.id);
+    }
+    const group = getGroupById(sc.groupId);
+    if (group) {
+      app.activeGroupId = group.id;
+      const lights = getGroupLights(group);
+      lights.forEach((l, idx) => {
+        l.on = { on: true };
+        if (l.dimming) l.dimming.brightness = sc.brightness || 75;
+        const swatchHex = sc.colors[idx % sc.colors.length] || '#ffaa66';
+        if (l.capabilities.color) {
+          const { r, g, b } = hexToRgb(swatchHex);
+          l.color = { xy: rgbToXy(r, g, b) };
+          if (l.color_temperature) l.color_temperature.mirek_valid = false;
+        }
+        markUserInteraction(`light:${l.id}`);
+      });
+    }
+    queueBridgePut(`scene:${sc.id}`, `/clip/v2/resource/scene/${sc.id}`, { recall: { action: 'active' } }, 50);
+    applyDynamicTheme(sc.colors[0]);
+    showToast(`Scene "${sc.name}" recalled`);
+    renderCurrentView();
+  }
+
+  function setAllRoomsPower(turnOn) {
+    for (const r of app.data.rooms) {
+      for (const l of getGroupLights(r)) {
+        l.on = { on: turnOn };
+        markUserInteraction(`light:${l.id}`);
+      }
+      if (r.groupedLightId) {
+        queueBridgePut(`gl:${r.groupedLightId}`, `/clip/v2/resource/grouped_light/${r.groupedLightId}`, { on: { on: turnOn } }, 100);
+      }
+    }
+    applyDynamicTheme();
+    showToast(turnOn ? 'All rooms turned on' : 'All rooms turned off');
+    renderCurrentView();
+  }
+
+  /* ==========================================================================
+     9. BRIDGE PAIRING & CERTIFICATE ONBOARDING WIZARD
+     ========================================================================== */
+  function openCertificateAuthTab() {
+    const ipInput = document.getElementById('wizardBridgeIp');
+    if (ipInput && ipInput.value.trim()) {
+      app.config.bridgeIp = ipInput.value.trim();
+      saveConfig(app.config);
+    }
+    const url = `${bridgeBaseUrl()}/api/unauthenticated/config`;
+    window.open(url, '_blank', 'noopener');
+    addLog('sys', `Opened certificate authorization tab: ${url}`);
+    showToast('Accept the self-signed cert (Advanced -> Proceed), then return here.');
+  }
+
+  function stopPairing() {
+    if (app.pairing.timerId) {
+      clearInterval(app.pairing.timerId);
+      app.pairing.timerId = null;
+    }
+    app.pairing.active = false;
+    app.pairing.secondsLeft = 0;
+  }
+
+  function startLinkButtonPairing() {
+    const ipInput = document.getElementById('wizardBridgeIp');
+    if (ipInput && ipInput.value.trim()) {
+      app.config.bridgeIp = ipInput.value.trim();
+      saveConfig(app.config);
+    }
+
+    stopPairing();
+    app.pairing.active = true;
+    app.pairing.secondsLeft = 30;
+    app.pairing.status = 'Press the round Link button on top of your Hue Bridge now...';
+    renderCurrentView();
+
+    const pollOnce = async () => {
+      try {
+        const res = await fetch(`${bridgeBaseUrl()}/api`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ devicetype: 'hue_m3_portable#pc', generateclientkey: true })
+        });
+        const data = await res.json();
+        const first = Array.isArray(data) ? data[0] : data;
+        if (first && first.success && first.success.username) {
+          stopPairing();
+          app.config.appKey = first.success.username;
+          app.config.clientKey = first.success.clientkey || '';
+          app.config.demoMode = false;
+          saveConfig(app.config);
+          addLog('sys', 'Bridge paired successfully! App key auto-saved to localStorage.');
+          showToast('Paired with Hue Bridge! Loading your lights...');
+          app.view = 'home';
+          updateDemoToggleUI();
+          syncFromBridge();
+          return;
+        }
+        if (first && first.error) {
+          if (first.error.type === 101) {
+            app.pairing.status = `Waiting for physical Link button press (${app.pairing.secondsLeft}s left)...`;
+          } else {
+            app.pairing.status = `Bridge response: ${first.error.description}`;
+          }
+        }
+      } catch (err) {
+        app.pairing.status = 'TLS/Network error — complete Step 1 (Authorize Certificate) first.';
+        addLog('err', `Pairing poll error: ${err.message}`);
+      }
+      updatePairingUI();
+    };
+
+    pollOnce();
+    app.pairing.timerId = setInterval(() => {
+      app.pairing.secondsLeft -= 2;
+      if (app.pairing.secondsLeft <= 0) {
+        stopPairing();
+        app.pairing.status = 'Pairing timed out. Click "2. Pair with Link Button" to try again.';
+        updatePairingUI();
+        renderCurrentView();
+        return;
+      }
+      pollOnce();
+    }, 2000);
+  }
+
+  function updatePairingUI() {
+    const statusEl = document.getElementById('pairingStatusText');
+    const barEl = document.getElementById('pairingProgressBar');
+    if (statusEl) statusEl.textContent = app.pairing.status;
+    if (barEl) barEl.style.width = `${Math.round(((30 - app.pairing.secondsLeft) / 30) * 100)}%`;
+  }
+
+  /* ==========================================================================
+     10. RENDERING ENGINE (NAVIGATION, TOP BAR, VIEWS, WIDGETS)
+     ========================================================================== */
+  const NAV_DESTS = [
+    { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'lights', label: 'Lights', icon: 'bulb' },
+    { id: 'scenes', label: 'Scenes', icon: 'palette' },
+    { id: 'settings', label: 'Bridge', icon: 'settings' }
+  ];
+
+  function renderNavigation() {
+    const activeTab = app.view === 'room' ? 'home' : app.view;
+    const html = NAV_DESTS.map(d => `
+      <button class="nav-item ${activeTab === d.id ? 'active' : ''}" data-nav="${d.id}" aria-current="${activeTab === d.id ? 'page' : 'false'}">
+        <span class="nav-pill">${iconSvg(d.icon)}</span>
+        <span>${d.label}</span>
+      </button>
+    `).join('');
+    document.getElementById('railNavItems').innerHTML = html;
+    document.getElementById('bottomNavItems').innerHTML = html;
+  }
+
+  function updateDemoToggleUI() {
+    const btn = document.getElementById('demoModeToggle');
+    if (!btn) return;
+    btn.classList.toggle('active', app.config.demoMode);
+    btn.setAttribute('aria-checked', String(app.config.demoMode));
+  }
+
+  function updateTopBarStatus() {
+    const titleEl = document.getElementById('topBarTitle');
+    const dotEl = document.getElementById('statusDot');
+    const textEl = document.getElementById('statusText');
+
+    const titles = {
+      home: 'Home',
+      room: (getGroupById(app.activeGroupId)?.metadata?.name) || 'Room',
+      lights: 'All Lights',
+      scenes: 'Scenes',
+      settings: 'Bridge & Settings'
+    };
+    titleEl.textContent = titles[app.view] || 'Hue';
+
+    dotEl.className = 'status-dot';
+    if (app.connectionState === 'demo') dotEl.classList.add('demo');
+    else if (app.connectionState === 'live') dotEl.classList.add('live');
+    else if (app.connectionState === 'polling') dotEl.classList.add('warn');
+    else if (app.connectionState === 'tls_error' || app.connectionState === 'auth_error') dotEl.classList.add('error');
+
+    textEl.textContent = app.connectionMessage || (app.config.demoMode ? 'Mock Demo Mode' : 'Not connected');
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  function renderCapsuleSlider({ id, kind, targetId, value, isOn, accentHex, label = 'Brightness', compact = false }) {
+    const pct = clamp(Math.round(value), 0, 100);
+    const displayPct = isOn ? pct : 0;
+    const onAccent = contrastingTextColor(accentHex || app.currentScheme?.['--md-sys-color-primary'] || '#d0bcff');
+    const style = `--pct:${displayPct}%; --slider-accent:${accentHex || 'var(--md-sys-color-primary)'}; --slider-on-accent:${onAccent};`;
+    return `
+      <div class="capsule-slider ${compact ? 'compact' : ''} ${isOn ? '' : 'is-off'}"
+           id="${id}"
+           data-slider-kind="${kind}"
+           data-target-id="${escapeHtml(targetId)}"
+           data-value="${pct}"
+           role="slider"
+           tabindex="0"
+           aria-label="${escapeHtml(label)}"
+           aria-valuemin="1"
+           aria-valuemax="100"
+           aria-valuenow="${displayPct}"
+           style="${style}">
+        <div class="capsule-slider-labels layer-base">
+          <span class="capsule-label-left">${iconSvg('brightness', 'icon icon-sm')}<span>${escapeHtml(label)}</span></span>
+          <span class="capsule-label-pct" data-pct-label>${isOn ? `${pct}%` : 'Off'}</span>
+        </div>
+        <div class="capsule-slider-fill">
+          <div class="capsule-slider-labels layer-fill" aria-hidden="true">
+            <span class="capsule-label-left">${iconSvg('brightness', 'icon icon-sm')}<span>${escapeHtml(label)}</span></span>
+            <span class="capsule-label-pct" data-pct-label>${isOn ? `${pct}%` : 'Off'}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWizardCard(isEmbeddedInSettings = false) {
+    const hasError = app.connectionState === 'tls_error' || app.connectionState === 'auth_error';
+    const bannerTitle = app.connectionState === 'tls_error'
+      ? 'Bridge Certificate Authorization Needed'
+      : app.connectionState === 'auth_error'
+        ? 'Hue Application Key Rejected'
+        : 'Connect Your Philips Hue Bridge (v2)';
+    const bannerBody = app.connectionState === 'tls_error'
+      ? `The browser blocked HTTPS requests to ${escapeHtml(app.config.bridgeIp)} because Hue Bridges use a private Signify self-signed certificate. Follow Step 1 below to trust it in this browser.`
+      : app.connectionState === 'auth_error'
+        ? 'Your saved Hue application key was rejected by the bridge. Press your Bridge Link button in Step 2 to generate a fresh key.'
+        : 'Communicate directly with your local Hue Bridge via CLIP API v2 right from file:// — or turn on Demo Mode in the header to explore immediately.';
+
+    return `
+      <div class="${isEmbeddedInSettings ? '' : 'wizard-wrap'}">
+        <section class="wizard-card">
+          <div class="wizard-banner ${hasError ? 'error-tone' : ''}">
+            ${iconSvg('shield', 'icon icon-lg')}
+            <div>
+              <h2 style="margin:0;font-size:17px;font-weight:700;">${bannerTitle}</h2>
+              <p style="margin:5px 0 0;font-size:13.5px;line-height:1.45;opacity:0.94;">${bannerBody}</p>
+            </div>
+          </div>
+
+          <div class="wizard-step">
+            <div class="step-header">
+              <span class="step-num">IP</span>
+              <h3 class="step-title">Hue Bridge IP Address</h3>
+            </div>
+            <div class="m3-field">
+              <label for="wizardBridgeIp">Local Network IP (default: 192.168.0.96)</label>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <input id="wizardBridgeIp" class="m3-input" style="flex:1;min-width:190px;" type="text" value="${escapeHtml(app.config.bridgeIp || '192.168.0.96')}" placeholder="192.168.0.96">
+                <button class="btn btn-tonal" id="saveBridgeIpBtn">Save IP</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wizard-step">
+            <div class="step-header">
+              <span class="step-num">1</span>
+              <h3 class="step-title">Authorize Self-Signed Bridge Certificate</h3>
+            </div>
+            <p class="step-desc">
+              Opens <code>https://${escapeHtml(app.config.bridgeIp || '192.168.0.96')}/api/unauthenticated/config</code> in a new tab.
+              In that tab, click <strong>Advanced → Proceed to ${escapeHtml(app.config.bridgeIp || '192.168.0.96')} (unsafe)</strong> until you see the bridge JSON config, then close that tab and return here.
+            </p>
+            <div>
+              <button class="btn btn-tonal" id="authorizeCertBtn">
+                ${iconSvg('openNew', 'icon icon-sm')}
+                <span>1. Authorize Bridge Certificate</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="wizard-step">
+            <div class="step-header">
+              <span class="step-num">2</span>
+              <h3 class="step-title">Pair with Physical Link Button</h3>
+            </div>
+            <p class="step-desc">
+              Click below, then press the large round Link button on top of your Hue Bridge. We will poll <code>POST /api</code> with <code>hue_m3_portable#pc</code> and auto-save your key.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <button class="btn btn-filled" id="pairBridgeBtn" ${app.pairing.active ? 'disabled' : ''}>
+                ${iconSvg('link', 'icon icon-sm')}
+                <span>${app.pairing.active ? `Listening (${app.pairing.secondsLeft}s)...` : '2. Pair with Link Button'}</span>
+              </button>
+              ${app.pairing.active ? `<button class="btn btn-outlined btn-sm" id="cancelPairBtn">Cancel</button>` : ''}
+              ${!isEmbeddedInSettings ? `
+                <button class="btn btn-outlined" id="wizardTryDemoBtn">
+                  ${iconSvg('sparkle', 'icon icon-sm')}
+                  <span>Launch Mock Demo Mode</span>
+                </button>
+              ` : ''}
+            </div>
+            ${(app.pairing.active || app.pairing.status) ? `
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+                <div class="pair-progress"><div class="pair-progress-bar" id="pairingProgressBar" style="width:${Math.round(((30 - app.pairing.secondsLeft) / 30) * 100)}%"></div></div>
+                <div id="pairingStatusText" style="font-size:13px;color:var(--md-sys-color-on-surface-variant);">${escapeHtml(app.pairing.status)}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          <details style="padding:4px 4px 0;">
+            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--md-sys-color-primary);">Already have a Hue Application Key? Enter manually</summary>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+              <input id="manualAppKeyInput" class="m3-input" style="flex:1;min-width:220px;" type="password" value="${escapeHtml(app.config.appKey || '')}" placeholder="Paste hue-application-key">
+              <button class="btn btn-filled btn-sm" id="saveManualKeyBtn">Connect</button>
+            </div>
+          </details>
+        </section>
+      </div>
+    `;
+  }
+
+  function renderHomeView() {
+    if (!app.config.demoMode && (app.connectionState === 'unconfigured' || app.connectionState === 'tls_error' || app.connectionState === 'auth_error')) {
+      return renderWizardCard(false);
+    }
+
+    const allLights = Object.values(app.data.lights);
+    const litLights = allLights.filter(l => l.on && l.on.on).length;
+    const litRooms = app.data.rooms.filter(r => getGroupSummary(r).anyOn).length;
+
+    const groups = app.homeFilter === 'rooms'
+      ? app.data.rooms
+      : app.homeFilter === 'zones'
+        ? app.data.zones
+        : [...app.data.rooms, ...app.data.zones];
+
+    const cardsHtml = groups.map(group => {
+      const sum = getGroupSummary(group);
+      const roomScenes = app.data.scenes.filter(s => s.groupId === group.id).slice(0, 3);
+      const onGlow = contrastingTextColor(sum.dominantHex);
+      const dotsHtml = sum.lights.slice(0, 6).map(l => {
+        const c = (l.on && l.on.on) ? getLightColorHex(l) : 'rgba(148,148,160,0.35)';
+        return `<span class="light-dot" style="background:${c}" title="${escapeHtml(l.name)}"></span>`;
+      }).join('');
+
+      return `
+        <article class="room-card ${sum.anyOn ? 'is-lit' : ''} ${app.activeGroupId === group.id ? 'is-selected' : ''}"
+                 data-room-card="${escapeHtml(group.id)}"
+                 style="--room-glow:${sum.dominantHex}; --room-on-glow:${onGlow};">
+          <div class="room-card-header">
+            <button class="room-card-title-btn" data-open-room="${escapeHtml(group.id)}">
+              <div class="room-icon-badge">${iconSvg(roomIconName(group.metadata.archetype))}</div>
+              <div class="room-meta">
+                <h2 class="room-name">${escapeHtml(group.metadata.name)}</h2>
+                <div class="room-status-row">
+                  <span>${sum.anyOn ? `${sum.onCount} of ${sum.total} on` : `${sum.total} lights off`}</span>
+                  <span class="light-dots">${dotsHtml}</span>
+                </div>
+              </div>
+            </button>
+            <button class="m3-switch" role="switch" aria-checked="${sum.anyOn}" aria-label="Toggle ${escapeHtml(group.metadata.name)}" data-toggle-group="${escapeHtml(group.id)}">
+              <span class="thumb">${iconSvg('check')}</span>
+            </button>
+          </div>
+
+          ${renderCapsuleSlider({
+            id: `slider-group-${group.id}`,
+            kind: 'group',
+            targetId: group.id,
+            value: sum.brightness || 50,
+            isOn: sum.anyOn,
+            accentHex: sum.anyOn ? sum.dominantHex : null,
+            label: sum.anyOn ? 'Brightness' : 'Slide to turn on'
+          })}
+
+          <div class="room-card-footer">
+            <div class="quick-scenes">
+              ${roomScenes.length ? roomScenes.map(sc => `
+                <button class="scene-mini-pill ${sc.active && sum.anyOn ? 'active' : ''}" data-recall-scene="${escapeHtml(sc.id)}">
+                  <span class="scene-swatch-dot" style="background:linear-gradient(135deg, ${sc.colors[0]}, ${sc.colors[1] || sc.colors[0]})"></span>
+                  <span>${escapeHtml(sc.name)}</span>
+                </button>
+              `).join('') : `<span style="font-size:12px;color:var(--md-sys-color-on-surface-variant);">${group.type === 'zone' ? 'Zone group' : 'Tap to adjust colors'}</span>`}
+            </div>
+            <button class="open-room-pill" data-open-room="${escapeHtml(group.id)}">
+              <span>Control</span>
+              ${iconSvg('chevronRight', 'icon icon-sm')}
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    return `
+      <section class="hero-strip">
+        <div class="hero-stats">
+          <div class="hero-orb">${iconSvg('bulb', 'icon icon-lg')}</div>
+          <div>
+            <h2 class="hero-heading">${litRooms} of ${app.data.rooms.length} rooms illuminated</h2>
+            <p class="hero-sub">${litLights} of ${allLights.length} lights active · Material You tinted to <strong>${escapeHtml(getGroupById(app.activeGroupId)?.metadata?.name || 'Active Room')}</strong></p>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-tonal btn-sm" id="allOnBtn">${iconSvg('power', 'icon icon-sm')}<span>All On</span></button>
+          <button class="btn btn-outlined btn-sm" id="allOffBtn">${iconSvg('power', 'icon icon-sm')}<span>All Off</span></button>
+        </div>
+      </section>
+
+      <div class="toolbar-row">
+        <div class="chip-row" role="tablist" aria-label="Filter groups">
+          <button class="chip ${app.homeFilter === 'all' ? 'active' : ''}" data-home-filter="all">All (${app.data.rooms.length + app.data.zones.length})</button>
+          <button class="chip ${app.homeFilter === 'rooms' ? 'active' : ''}" data-home-filter="rooms">Rooms (${app.data.rooms.length})</button>
+          <button class="chip ${app.homeFilter === 'zones' ? 'active' : ''}" data-home-filter="zones">Zones (${app.data.zones.length})</button>
+        </div>
+        <div style="font-size:12.5px;color:var(--md-sys-color-on-surface-variant);">
+          Click any room card for Scenes, CIE xy Color Studio &amp; Individual Lights
+        </div>
+      </div>
+
+      <section class="rooms-grid">${cardsHtml}</section>
+    `;
+  }
+
+  function renderRoomDetailView() {
+    const group = getGroupById(app.activeGroupId) || app.data.rooms[0];
+    if (!group) return renderHomeView();
+    const sum = getGroupSummary(group);
+    const roomScenes = app.data.scenes.filter(s => s.groupId === group.id);
+
+    // Selected target for the Color & Temperature Studio
+    const selLight = app.selectedLightId ? app.data.lights[app.selectedLightId] : null;
+    if (app.selectedLightId && (!selLight || !group.lightIds.includes(app.selectedLightId))) {
+      app.selectedLightId = null;
+    }
+    const targetLight = app.selectedLightId ? app.data.lights[app.selectedLightId] : null;
+    const canColor = targetLight ? targetLight.capabilities.color : sum.lights.some(l => l.capabilities.color);
+    const canCt = targetLight ? targetLight.capabilities.ct : sum.lights.some(l => l.capabilities.ct);
+
+    if (app.studioTab === 'color' && !canColor && canCt) app.studioTab = 'ct';
+
+    const currentHex = targetLight ? getLightColorHex(targetLight) : sum.dominantHex;
+    const currentXy = (targetLight && targetLight.color && targetLight.color.xy)
+      ? targetLight.color.xy
+      : rgbToXy(...Object.values(hexToRgb(currentHex)));
+    const currentMirek = (targetLight && targetLight.color_temperature && targetLight.color_temperature.mirek)
+      ? targetLight.color_temperature.mirek
+      : (sum.lights.find(l => l.color_temperature && l.color_temperature.mirek)?.color_temperature?.mirek || 320);
+    const currentKelvin = mirekToKelvin(currentMirek);
+    const mirekPct = Math.round(((MIREK_MAX - currentMirek) / (MIREK_MAX - MIREK_MIN)) * 100);
+    const activeEffect = targetLight ? (targetLight.effects?.status || 'no_effect') : 'no_effect';
+
+    const quickSwatches = ['#ff7a45', '#ff4d6d', '#c084fc', '#6366f1', '#38bdf8', '#2dd4bf', '#4ade80', '#facc15'];
+    const effectsList = [
+      { id: 'no_effect', label: 'None' },
+      { id: 'candle', label: 'Candle' },
+      { id: 'fire', label: 'Fireplace' },
+      { id: 'prism', label: 'Prism' },
+      { id: 'opal', label: 'Opal' },
+      { id: 'glisten', label: 'Glisten' },
+      { id: 'sparkle', label: 'Sparkle' }
+    ];
+
+    return `
+      <div class="detail-header-bar">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn btn-tonal btn-sm" data-nav="home">${iconSvg('back', 'icon icon-sm')}<span>All Rooms</span></button>
+          <span style="font-size:13px;color:var(--md-sys-color-on-surface-variant);">${sum.onCount}/${sum.total} lights active</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:13.5px;font-weight:600;">Room Power</span>
+          <button class="m3-switch" role="switch" aria-checked="${sum.anyOn}" aria-label="Toggle room power" data-toggle-group="${escapeHtml(group.id)}">
+            <span class="thumb">${iconSvg('check')}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="detail-layout">
+        <div>
+          <!-- Master Room Brightness Card -->
+          <section class="surface-card">
+            <h3 class="section-label"><span>Room Master Brightness</span><span>${sum.anyOn ? `${sum.brightness}%` : 'Off'}</span></h3>
+            ${renderCapsuleSlider({
+              id: `detail-slider-group-${group.id}`,
+              kind: 'group',
+              targetId: group.id,
+              value: sum.brightness || 50,
+              isOn: sum.anyOn,
+              accentHex: sum.anyOn ? sum.dominantHex : null,
+              label: group.metadata.name
+            })}
+          </section>
+
+          <!-- Scenes Gallery -->
+          ${roomScenes.length ? `
+            <section class="surface-card">
+              <h3 class="section-label"><span>Scenes</span><span>${roomScenes.length} presets</span></h3>
+              <div class="scenes-grid">
+                ${roomScenes.map(sc => `
+                  <button class="scene-card ${sc.active && sum.anyOn ? 'active' : ''}" data-recall-scene="${escapeHtml(sc.id)}">
+                    <div class="scene-card-gradient" style="background:linear-gradient(120deg, ${sc.colors.join(', ')})"></div>
+                    <div>
+                      <div class="scene-card-name">${escapeHtml(sc.name)}</div>
+                      <div class="scene-card-meta">${sc.active && sum.anyOn ? 'Active scene' : 'Tap to recall'}</div>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- Individual Lights -->
+          <section class="surface-card">
+            <h3 class="section-label">
+              <span>Individual Lights</span>
+              <span>Click a light to target Color Studio</span>
+            </h3>
+            <div class="lights-stack">
+              ${sum.lights.map(l => renderLightCard(l, app.selectedLightId === l.id)).join('')}
+            </div>
+          </section>
+        </div>
+
+        <!-- Sticky Color & Temperature Studio -->
+        <aside class="surface-card studio-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+            <div>
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--md-sys-color-on-surface-variant);">Color &amp; Temp Studio</div>
+              <div style="font-size:16px;font-weight:600;margin-top:2px;">${escapeHtml(targetLight ? targetLight.name : `${group.metadata.name} (All)`)}</div>
+            </div>
+            ${targetLight ? `<button class="chip" id="studioTargetRoomBtn">Target Room</button>` : ''}
+          </div>
+
+          <div class="segmented-group" style="width:100%;margin-bottom:16px;">
+            <button class="segmented-btn ${app.studioTab === 'color' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="color" ${canColor ? '' : 'disabled'}>Color</button>
+            <button class="segmented-btn ${app.studioTab === 'ct' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="ct" ${canCt ? '' : 'disabled'}>White</button>
+            <button class="segmented-btn ${app.studioTab === 'effects' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="effects">Effects</button>
+          </div>
+
+          ${app.studioTab === 'color' && canColor ? `
+            <div class="color-pad-wrap" id="colorPadWrap" data-init-hex="${currentHex}">
+              <canvas class="color-pad-canvas" id="colorPadCanvas"></canvas>
+              <div class="color-pad-thumb" id="colorPadThumb" style="background:${currentHex};left:50%;top:50%;"></div>
+            </div>
+            <div class="swatch-grid">
+              ${quickSwatches.map(hex => `
+                <button class="swatch-btn" style="background:${hex}" data-quick-color="${hex}" aria-label="Color ${hex}" title="${hex}"></button>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${app.studioTab === 'ct' && canCt ? `
+            <div style="margin:6px 0 14px;">
+              <div class="capsule-slider ct-slider"
+                   id="ctMirekSlider"
+                   data-slider-kind="mirek"
+                   data-value="${currentMirek}"
+                   role="slider"
+                   tabindex="0"
+                   aria-label="Color Temperature"
+                   aria-valuemin="${MIREK_MIN}"
+                   aria-valuemax="${MIREK_MAX}"
+                   aria-valuenow="${currentMirek}"
+                   style="--pct:${mirekPct}%;">
+                <div class="ct-thumb"></div>
+                <div class="capsule-slider-labels layer-base">
+                  <span>2000K Warm</span>
+                  <span id="ctKelvinLabel" style="font-weight:700;">${currentKelvin}K</span>
+                  <span>6500K Cool</span>
+                </div>
+              </div>
+              <div class="chip-row" style="margin-top:14px;">
+                <button class="chip" data-quick-mirek="480">Candle 2080K</button>
+                <button class="chip" data-quick-mirek="370">Warm 2700K</button>
+                <button class="chip" data-quick-mirek="250">Neutral 4000K</button>
+                <button class="chip" data-quick-mirek="160">Daylight 6250K</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${app.studioTab === 'effects' ? `
+            <div class="chip-row" style="margin-bottom:10px;">
+              ${effectsList.map(ef => `
+                <button class="chip ${activeEffect === ef.id ? 'active' : ''}" data-apply-effect="${ef.id}">
+                  ${iconSvg('sparkle', 'icon icon-sm')}<span>${ef.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <p style="font-size:12.5px;color:var(--md-sys-color-on-surface-variant);margin:8px 0 0;line-height:1.45;">
+              Hue CLIP v2 dynamic effects animate naturally on supported Gen 3+ color &amp; ambiance bulbs.
+            </p>
+          ` : ''}
+
+          ${(!canColor && !canCt) ? `
+            <p style="font-size:13px;color:var(--md-sys-color-on-surface-variant);">This light supports dimming only (no color or color temperature channel).</p>
+          ` : ''}
+
+          <div class="telemetry-pills">
+            <span class="telemetry-pill"><span id="telemetryDot" style="width:10px;height:10px;border-radius:99px;background:${currentHex};display:inline-block;"></span><span id="telemetryHex">${currentHex.toUpperCase()}</span></span>
+            <span class="telemetry-pill" id="telemetryXy">CIE xy (${currentXy.x.toFixed(3)}, ${currentXy.y.toFixed(3)})</span>
+            <span class="telemetry-pill" id="telemetryMirek">${currentKelvin}K · ${currentMirek} mirek</span>
+          </div>
+        </aside>
+      </div>
+    `;
+  }
+
+  function renderLightCard(l, isSelected = false, showRoomLabel = false) {
+    const isOn = Boolean(l.on && l.on.on);
+    const bri = l.dimming ? Math.round(l.dimming.brightness) : 100;
+    const hex = getLightColorHex(l);
+    const onColor = contrastingTextColor(hex);
+    const capText = l.capabilities.color ? 'Color + CT' : l.capabilities.ct ? 'Ambiance CT' : 'Dimmable';
+    const roomName = showRoomLabel && l.roomId ? (getGroupById(l.roomId)?.metadata?.name || '') : '';
+    const extraMeta = l.color_temperature && l.color_temperature.mirek_valid
+      ? `${mirekToKelvin(l.color_temperature.mirek)}K`
+      : (l.capabilities.color ? hex.toUpperCase() : 'White');
+
+    const subText = [roomName, isOn ? extraMeta : 'Off'].filter(Boolean).join(' · ');
+
+    return `
+      <article class="light-card ${isOn ? 'is-lit' : ''} ${isSelected ? 'is-selected' : ''}"
+               data-light-card="${escapeHtml(l.id)}"
+               style="--light-color:${hex}; --light-on-color:${onColor};">
+        <div class="light-card-top">
+          <button class="light-info-btn" data-select-light="${escapeHtml(l.id)}">
+            <div class="light-swatch">${iconSvg('bulb', 'icon icon-sm')}</div>
+            <div style="min-width:0;flex:1;">
+              <div class="light-name">${escapeHtml(l.name)}</div>
+              <div class="light-sub">
+                <span class="light-sub-text">${escapeHtml(subText)}</span>
+                <span class="cap-badge">${capText}</span>
+              </div>
+            </div>
+          </button>
+          <button class="m3-switch" role="switch" aria-checked="${isOn}" aria-label="Toggle ${escapeHtml(l.name)}" data-toggle-light="${escapeHtml(l.id)}">
+            <span class="thumb">${iconSvg('check')}</span>
+          </button>
+        </div>
+        ${l.capabilities.dimming ? renderCapsuleSlider({
+          id: `slider-light-${l.id}`,
+          kind: 'light',
+          targetId: l.id,
+          value: bri,
+          isOn,
+          accentHex: isOn ? hex : null,
+          label: 'Brightness',
+          compact: true
+        }) : ''}
+      </article>
+    `;
+  }
+
+  function renderLightsGridHtml() {
+    const all = Object.values(app.data.lights);
+    const q = app.lightsQuery.trim().toLowerCase();
+    const filtered = all.filter(l => {
+      if (app.lightsFilter === 'on' && !(l.on && l.on.on)) return false;
+      if (app.lightsFilter === 'off' && (l.on && l.on.on)) return false;
+      if (app.lightsFilter === 'color' && !l.capabilities.color) return false;
+      if (app.lightsFilter === 'ct' && !l.capabilities.ct) return false;
+      if (q && !l.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return filtered.length
+      ? `<div class="lights-stack">${filtered.map(l => renderLightCard(l, false, true)).join('')}</div>`
+      : `<div class="surface-card" style="text-align:center;padding:40px;color:var(--md-sys-color-on-surface-variant);">No lights match your filter.</div>`;
+  }
+
+  function renderLightsView() {
+    if (!app.config.demoMode && (app.connectionState === 'unconfigured' || app.connectionState === 'tls_error' || app.connectionState === 'auth_error')) {
+      return renderWizardCard(false);
+    }
+    const all = Object.values(app.data.lights);
+
+    return `
+      <div class="toolbar-row">
+        <div class="chip-row">
+          <button class="chip ${app.lightsFilter === 'all' ? 'active' : ''}" data-lights-filter="all">All (${all.length})</button>
+          <button class="chip ${app.lightsFilter === 'on' ? 'active' : ''}" data-lights-filter="on">On (${all.filter(l => l.on?.on).length})</button>
+          <button class="chip ${app.lightsFilter === 'off' ? 'active' : ''}" data-lights-filter="off">Off (${all.filter(l => !l.on?.on).length})</button>
+          <button class="chip ${app.lightsFilter === 'color' ? 'active' : ''}" data-lights-filter="color">Color</button>
+          <button class="chip ${app.lightsFilter === 'ct' ? 'active' : ''}" data-lights-filter="ct">White Ambiance</button>
+        </div>
+        <label class="search-pill">
+          ${iconSvg('search', 'icon icon-sm')}
+          <input id="lightsSearchInput" type="search" value="${escapeHtml(app.lightsQuery)}" placeholder="Filter lights...">
+        </label>
+      </div>
+
+      <div id="lightsGridContainer">${renderLightsGridHtml()}</div>
+    `;
+  }
+
+  function renderScenesView() {
+    if (!app.config.demoMode && (app.connectionState === 'unconfigured' || app.connectionState === 'tls_error' || app.connectionState === 'auth_error')) {
+      return renderWizardCard(false);
+    }
+    const sections = app.data.rooms.map(room => {
+      const list = app.data.scenes.filter(s => s.groupId === room.id);
+      if (!list.length) return '';
+      const sum = getGroupSummary(room);
+      return `
+        <section class="surface-card">
+          <h3 class="section-label">
+            <span>${escapeHtml(room.metadata.name)}</span>
+            <button class="open-room-pill" data-open-room="${escapeHtml(room.id)}">Open Room ${iconSvg('chevronRight', 'icon icon-sm')}</button>
+          </h3>
+          <div class="scenes-grid">
+            ${list.map(sc => `
+              <button class="scene-card ${sc.active && sum.anyOn ? 'active' : ''}" data-recall-scene="${escapeHtml(sc.id)}">
+                <div class="scene-card-gradient" style="background:linear-gradient(120deg, ${sc.colors.join(', ')})"></div>
+                <div>
+                  <div class="scene-card-name">${escapeHtml(sc.name)}</div>
+                  <div class="scene-card-meta">${sc.active && sum.anyOn ? 'Active now' : 'Tap to activate'}</div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }).join('');
+    return sections || `<div class="surface-card">No scenes available on this bridge.</div>`;
+  }
+
+  function renderLogEntriesHtml() {
+    if (!app.logs.length) return '<div style="color:var(--md-sys-color-outline);">No API activity yet. Adjust a slider or toggle a light to observe ~120ms debounced CLIP v2 PUTs.</div>';
+    return app.logs.map(entry => `
+      <div class="log-entry">
+        <span class="log-time">${entry.time}</span>
+        <span class="log-tag ${entry.tag}">${entry.tag.toUpperCase()}</span>
+        <span>${escapeHtml(entry.message)}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderSettingsView() {
+    const sch = app.currentScheme || generateM3Scheme(app.activeSeedHex, isDarkActive());
+    const startupPref = app.config.startupView || 'home';
+    const configPreview = JSON.stringify({
+      bridgeIp: app.config.bridgeIp,
+      appKey: app.config.appKey,
+      clientKey: app.config.clientKey || '',
+      themeMode: app.config.themeMode,
+      startupView: startupPref
+    }, null, 2);
+
+    const allGroups = [...app.data.rooms, ...app.data.zones];
+    const allLights = Object.values(app.data.lights);
+    const startupOptionsHtml = `
+      <optgroup label="Main Tabs">
+        <option value="home" ${startupPref === 'home' ? 'selected' : ''}>Home (Rooms &amp; Zones)</option>
+        <option value="lights" ${startupPref === 'lights' ? 'selected' : ''}>All Lights</option>
+        <option value="scenes" ${startupPref === 'scenes' ? 'selected' : ''}>Scenes</option>
+        <option value="settings" ${startupPref === 'settings' ? 'selected' : ''}>Bridge &amp; Settings</option>
+      </optgroup>
+      ${allGroups.length ? `
+        <optgroup label="Rooms &amp; Zones">
+          ${allGroups.map(g => {
+            const val = `group:${g.id}`;
+            const kindLbl = g.type === 'zone' ? 'Zone' : 'Room';
+            return `<option value="${escapeHtml(val)}" ${startupPref === val ? 'selected' : ''}>${escapeHtml(g.metadata.name)} (${kindLbl})</option>`;
+          }).join('')}
+        </optgroup>
+      ` : ''}
+      ${allLights.length ? `
+        <optgroup label="Pinned Individual Light">
+          ${allLights.map(l => {
+            const val = `light:${l.id}`;
+            const roomLbl = l.roomId ? (getGroupById(l.roomId)?.metadata?.name || '') : '';
+            return `<option value="${escapeHtml(val)}" ${startupPref === val ? 'selected' : ''}>${escapeHtml(l.name)}${roomLbl ? ` — ${escapeHtml(roomLbl)}` : ''}</option>`;
+          }).join('')}
+        </optgroup>
+      ` : ''}
+    `;
+
+    return `
+      <div class="settings-grid">
+        <!-- Bridge Onboarding & Certificate Wizard -->
+        <div>${renderWizardCard(true)}</div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <!-- Appearance & Dynamic Material You Tonal Palette -->
+          <section class="surface-card">
+            <h3 class="section-label"><span>Material You Theme &amp; Dynamic Palette</span><span>${app.activeSeedHex.toUpperCase()}</span></h3>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+              <div class="segmented-group" role="radiogroup" aria-label="Theme Mode">
+                <button class="segmented-btn ${app.config.themeMode === 'system' ? 'active' : ''}" data-theme-mode="system" aria-pressed="${app.config.themeMode === 'system'}"><span>System (Auto)</span></button>
+                <button class="segmented-btn ${app.config.themeMode === 'light' ? 'active' : ''}" data-theme-mode="light" aria-pressed="${app.config.themeMode === 'light'}">${iconSvg('sun', 'icon icon-sm')}<span>Light</span></button>
+                <button class="segmented-btn ${app.config.themeMode === 'dark' ? 'active' : ''}" data-theme-mode="dark" aria-pressed="${app.config.themeMode === 'dark'}">${iconSvg('moon', 'icon icon-sm')}<span>Dark</span></button>
+              </div>
+              <span style="font-size:12px;color:var(--md-sys-color-on-surface-variant);">
+                ${app.config.themeMode === 'system' ? `Following OS (${isDarkActive() ? 'Dark' : 'Light'})` : `Manual (${isDarkActive() ? 'Dark' : 'Light'})`}
+              </span>
+            </div>
+            <p style="font-size:12.5px;color:var(--md-sys-color-on-surface-variant);margin:14px 0 0;line-height:1.45;">
+              Live OKLCH / HCT-calibrated tonal roles computed in real time from your active room's dominant light color:
+            </p>
+            <div class="palette-strip">
+              <div class="palette-tile" style="background:${sch['--md-sys-color-primary']};color:${sch['--md-sys-color-on-primary']};">
+                <span>Primary</span><span>${sch['--md-sys-color-primary']}</span>
+              </div>
+              <div class="palette-tile" style="background:${sch['--md-sys-color-primary-container']};color:${sch['--md-sys-color-on-primary-container']};">
+                <span>Primary Ctn</span><span>${sch['--md-sys-color-primary-container']}</span>
+              </div>
+              <div class="palette-tile" style="background:${sch['--md-sys-color-secondary-container']};color:${sch['--md-sys-color-on-secondary-container']};">
+                <span>Secondary</span><span>${sch['--md-sys-color-secondary-container']}</span>
+              </div>
+              <div class="palette-tile" style="background:${sch['--md-sys-color-tertiary-container']};color:${sch['--md-sys-color-on-tertiary-container']};">
+                <span>Tertiary</span><span>${sch['--md-sys-color-tertiary-container']}</span>
+              </div>
+              <div class="palette-tile" style="background:${sch['--md-sys-color-surface-container-high']};color:${sch['--md-sys-color-on-surface']};border:1px solid var(--md-sys-color-outline-variant);">
+                <span>Surface Hi</span><span>${sch['--md-sys-color-surface-container-high']}</span>
+              </div>
+            </div>
+
+            <div class="m3-field" style="margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);">
+              <label for="startupViewSelect">Startup View / Pinned Light</label>
+              <select id="startupViewSelect" class="m3-input">${startupOptionsHtml}</select>
+            </div>
+          </section>
+
+          <!-- Portable Export / Import Config -->
+          <section class="surface-card">
+            <h3 class="section-label"><span>Portable Config (localStorage JSON)</span><span>file:// ready</span></h3>
+            <p style="font-size:13px;color:var(--md-sys-color-on-surface-variant);margin:0 0 14px;line-height:1.45;">
+              Move your Bridge IP and Hue Application Key to another PC in seconds by exporting or importing this JSON file.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <button class="btn btn-filled btn-sm" id="exportConfigBtn">${iconSvg('download', 'icon icon-sm')}<span>Export JSON</span></button>
+              <button class="btn btn-tonal btn-sm" id="importConfigFileBtn">${iconSvg('upload', 'icon icon-sm')}<span>Import JSON File</span></button>
+              <button class="btn btn-outlined btn-sm" id="copyConfigBtn">Copy JSON</button>
+            </div>
+            <div class="m3-field">
+              <label for="configJsonTextarea">Inspect or Paste Config JSON</label>
+              <textarea id="configJsonTextarea" class="m3-textarea">${escapeHtml(configPreview)}</textarea>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;">
+              <button class="btn btn-tonal btn-sm" id="applyPastedConfigBtn">Apply Pasted JSON</button>
+            </div>
+          </section>
+
+          <!-- Diagnostics & Rate-Limit Debounce Monitor -->
+          <section class="surface-card">
+            <h3 class="section-label">
+              <span>CLIP v2 API &amp; Debounce Monitor</span>
+              <span>${app.putCounters.sent} PUTs · ${app.putCounters.coalesced} coalesced</span>
+            </h3>
+            <div class="api-log-box" id="apiLogBox">${renderLogEntriesHtml()}</div>
+          </section>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCurrentView() {
+    renderNavigation();
+    updateDemoToggleUI();
+    updateTopBarStatus();
+
+    const container = document.getElementById('viewContainer');
+    if (app.view === 'home') container.innerHTML = renderHomeView();
+    else if (app.view === 'room') container.innerHTML = renderRoomDetailView();
+    else if (app.view === 'lights') container.innerHTML = renderLightsView();
+    else if (app.view === 'scenes') container.innerHTML = renderScenesView();
+    else if (app.view === 'settings') container.innerHTML = renderSettingsView();
+
+    // Initialize interactive canvas color pad if present
+    if (app.view === 'room' && app.studioTab === 'color') {
+      initColorPad();
+    }
+  }
+
+  /* ==========================================================================
+     11. INTERACTIVE 60FPS CAPSULE SLIDERS & 2D COLOR PAD
+     ========================================================================== */
+  function updateSliderVisual(sliderEl, pct, isOn = true) {
+    const p = clamp(Math.round(pct), 1, 100);
+    sliderEl.style.setProperty('--pct', `${isOn ? p : 0}%`);
+    sliderEl.dataset.value = String(p);
+    sliderEl.setAttribute('aria-valuenow', String(isOn ? p : 0));
+    sliderEl.classList.toggle('is-off', !isOn);
+    sliderEl.querySelectorAll('[data-pct-label]').forEach(el => {
+      el.textContent = isOn ? `${p}%` : 'Off';
+    });
+  }
+
+  function updateStudioTelemetry(hex, xy, mirek) {
+    const dot = document.getElementById('telemetryDot');
+    const hexEl = document.getElementById('telemetryHex');
+    const xyEl = document.getElementById('telemetryXy');
+    const mEl = document.getElementById('telemetryMirek');
+    const kLbl = document.getElementById('ctKelvinLabel');
+    if (dot && hex) dot.style.background = hex;
+    if (hexEl && hex) hexEl.textContent = hex.toUpperCase();
+    if (xyEl && xy) xyEl.textContent = `CIE xy (${xy.x.toFixed(3)}, ${xy.y.toFixed(3)})`;
+    if (mirek) {
+      const k = mirekToKelvin(mirek);
+      if (mEl) mEl.textContent = `${k}K · ${mirek} mirek`;
+      if (kLbl) kLbl.textContent = `${k}K`;
+    }
+  }
+
+  function initColorPad() {
+    const wrap = document.getElementById('colorPadWrap');
+    const canvas = document.getElementById('colorPadCanvas');
+    const thumb = document.getElementById('colorPadThumb');
+    if (!wrap || !canvas || !thumb) return;
+
+    const w = Math.max(240, Math.round(wrap.clientWidth));
+    const h = Math.max(150, Math.round(wrap.clientHeight));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    // Horizontal: Hue 0..360, Vertical: Saturation 100% (top) -> 6% (bottom, near white)
+    const hueGrad = ctx.createLinearGradient(0, 0, w, 0);
+    for (let i = 0; i <= 6; i++) {
+      const stop = i / 6;
+      const { hex } = hsvToRgb(i * 60 % 360, 1, 1);
+      hueGrad.addColorStop(stop, hex);
+    }
+    ctx.fillStyle = hueGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const satGrad = ctx.createLinearGradient(0, 0, 0, h);
+    satGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    satGrad.addColorStop(1, 'rgba(255,255,255,0.92)');
+    ctx.fillStyle = satGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Position thumb to current color
+    const initHex = wrap.dataset.initHex || '#ff8a42';
+    const { r, g, b } = hexToRgb(initHex);
+    const hsv = rgbToHsv(r, g, b);
+    thumb.style.left = `${clamp((hsv.h / 360) * 100, 2, 98)}%`;
+    thumb.style.top = `${clamp((1 - hsv.s) * 100, 4, 96)}%`;
+    thumb.style.background = initHex;
+
+    let dragging = false;
+    let rafId = 0;
+
+    const pickAt = (clientX, clientY, commit = false) => {
+      const rect = wrap.getBoundingClientRect();
+      const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
+      const ny = clamp((clientY - rect.top) / rect.height, 0, 1);
+      const hue = nx * 360;
+      const sat = clamp(1 - ny * 0.94, 0.06, 1);
+      const rgb = hsvToRgb(hue, sat, 1);
+      thumb.style.left = `${nx * 100}%`;
+      thumb.style.top = `${ny * 100}%`;
+      thumb.style.background = rgb.hex;
+      applyColorToTarget(rgb.hex, !commit);
+    };
+
+    wrap.onpointerdown = (e) => {
+      dragging = true;
+      wrap.setPointerCapture(e.pointerId);
+      pickAt(e.clientX, e.clientY, false);
+    };
+    wrap.onpointermove = (e) => {
+      if (!dragging) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => pickAt(e.clientX, e.clientY, false));
+    };
+    wrap.onpointerup = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      pickAt(e.clientX, e.clientY, true);
+    };
+    wrap.onpointercancel = () => { dragging = false; };
+  }
+
+  /* Global Delegated Pointer Handling for All Capsule Brightness & Mirek Sliders */
+  let activeSliderDrag = null;
+
+  document.addEventListener('pointerdown', (e) => {
+    const slider = e.target.closest('.capsule-slider');
+    if (!slider) return;
+    e.preventDefault();
+    slider.setPointerCapture(e.pointerId);
+    slider.classList.add('dragging');
+    activeSliderDrag = { slider, pointerId: e.pointerId, rafId: 0 };
+    handleSliderPointer(slider, e.clientX, false);
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!activeSliderDrag || e.pointerId !== activeSliderDrag.pointerId) return;
+    const { slider } = activeSliderDrag;
+    if (activeSliderDrag.rafId) cancelAnimationFrame(activeSliderDrag.rafId);
+    activeSliderDrag.rafId = requestAnimationFrame(() => handleSliderPointer(slider, e.clientX, false));
+  });
+
+  document.addEventListener('pointerup', (e) => {
+    if (!activeSliderDrag || e.pointerId !== activeSliderDrag.pointerId) return;
+    const { slider } = activeSliderDrag;
+    slider.classList.remove('dragging');
+    handleSliderPointer(slider, e.clientX, true);
+    activeSliderDrag = null;
+  });
+
+  document.addEventListener('pointercancel', () => {
+    if (!activeSliderDrag) return;
+    activeSliderDrag.slider.classList.remove('dragging');
+    activeSliderDrag = null;
+  });
+
+  function handleSliderPointer(slider, clientX, isCommit) {
+    const rect = slider.getBoundingClientRect();
+    const ratio = clamp((clientX - rect.left) / Math.max(rect.width, 1), 0, 1);
+    const kind = slider.dataset.sliderKind;
+    const targetId = slider.dataset.targetId;
+
+    if (kind === 'mirek') {
+      const mirek = Math.round(MIREK_MAX - ratio * (MIREK_MAX - MIREK_MIN));
+      slider.style.setProperty('--pct', `${Math.round(ratio * 100)}%`);
+      slider.setAttribute('aria-valuenow', String(mirek));
+      applyMirekToTarget(mirek, !isCommit);
+      return;
+    }
+
+    const bri = clamp(Math.round(ratio * 99 + 1), 1, 100);
+    updateSliderVisual(slider, bri, true);
+    if (kind === 'group') {
+      setGroupBrightness(targetId, bri, !isCommit);
+    } else if (kind === 'light') {
+      setLightBrightness(targetId, bri, !isCommit);
+    }
+  }
+
+  /* Keyboard support for capsule sliders */
+  document.addEventListener('keydown', (e) => {
+    const slider = e.target.closest('.capsule-slider');
+    if (!slider) return;
+    const step = e.shiftKey ? 10 : 5;
+    let delta = 0;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = step;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -step;
+    else if (e.key === 'Home') delta = -1000;
+    else if (e.key === 'End') delta = 1000;
+    else return;
+    e.preventDefault();
+
+    const kind = slider.dataset.sliderKind;
+    const targetId = slider.dataset.targetId;
+    if (kind === 'mirek') {
+      const cur = Number(slider.getAttribute('aria-valuenow')) || 320;
+      const next = clamp(cur - delta * 3, MIREK_MIN, MIREK_MAX);
+      applyMirekToTarget(next, false);
+    } else {
+      const cur = Number(slider.dataset.value) || 50;
+      const next = clamp(cur + delta, 1, 100);
+      if (kind === 'group') setGroupBrightness(targetId, next, false);
+      else if (kind === 'light') setLightBrightness(targetId, next, false);
+    }
+  });
+
+  /* Mouse wheel support for all capsule sliders (delegated, non-passive) */
+  let wheelCommitTimer = null;
+
+  document.addEventListener('wheel', (e) => {
+    const slider = e.target.closest('.capsule-slider');
+    if (!slider) return;
+    e.preventDefault();
+    if (e.deltaY === 0) return;
+
+    const dir = e.deltaY < 0 ? 1 : -1;
+    const kind = slider.dataset.sliderKind;
+    const targetId = slider.dataset.targetId;
+
+    if (kind === 'mirek') {
+      const step = e.shiftKey ? 4 : 14;
+      const cur = Number(slider.getAttribute('aria-valuenow')) || 320;
+      const next = clamp(cur - dir * step, MIREK_MIN, MIREK_MAX);
+      const pct = Math.round(((MIREK_MAX - next) / (MIREK_MAX - MIREK_MIN)) * 100);
+      slider.style.setProperty('--pct', `${pct}%`);
+      slider.dataset.value = String(next);
+      slider.setAttribute('aria-valuenow', String(next));
+      applyMirekToTarget(next, true);
+    } else {
+      const step = e.shiftKey ? 1 : 4;
+      const cur = slider.classList.contains('is-off') ? 0 : (Number(slider.dataset.value) || 50);
+      const next = clamp(cur + dir * step, 1, 100);
+      updateSliderVisual(slider, next, true);
+      if (kind === 'group') setGroupBrightness(targetId, next, true);
+      else if (kind === 'light') setLightBrightness(targetId, next, true);
+    }
+
+    clearTimeout(wheelCommitTimer);
+    wheelCommitTimer = setTimeout(() => {
+      if (!activeSliderDrag) {
+        applyDynamicTheme();
+        renderCurrentView();
+      }
+    }, 180);
+  }, { passive: false });
+
+  /* ==========================================================================
+     12. GLOBAL CLICK & INPUT EVENT DELEGATION
+     ========================================================================== */
+  document.addEventListener('click', (e) => {
+    const navBtn = e.target.closest('[data-nav]');
+    if (navBtn) {
+      app.view = navBtn.dataset.nav;
+      if (app.view !== 'room') app.selectedLightId = null;
+      renderCurrentView();
+      return;
+    }
+
+    const openRoomBtn = e.target.closest('[data-open-room]');
+    if (openRoomBtn) {
+      app.activeGroupId = openRoomBtn.dataset.openRoom;
+      app.selectedLightId = null;
+      app.view = 'room';
+      applyDynamicTheme();
+      renderCurrentView();
+      return;
+    }
+
+    const toggleGroupBtn = e.target.closest('[data-toggle-group]');
+    if (toggleGroupBtn) {
+      const gid = toggleGroupBtn.dataset.toggleGroup;
+      const sum = getGroupSummary(getGroupById(gid));
+      setGroupPower(gid, !sum.anyOn);
+      return;
+    }
+
+    const toggleLightBtn = e.target.closest('[data-toggle-light]');
+    if (toggleLightBtn) {
+      const lid = toggleLightBtn.dataset.toggleLight;
+      const l = app.data.lights[lid];
+      if (l) setLightPower(lid, !(l.on && l.on.on));
+      return;
+    }
+
+    const selectLightBtn = e.target.closest('[data-select-light]');
+    if (selectLightBtn) {
+      const lid = selectLightBtn.dataset.selectLight;
+      const l = app.data.lights[lid];
+      if (l) {
+        if (app.view !== 'room' && l.roomId) {
+          app.activeGroupId = l.roomId;
+          app.view = 'room';
+        }
+        app.selectedLightId = app.selectedLightId === lid ? null : lid;
+        applyDynamicTheme(getLightColorHex(l));
+        renderCurrentView();
+      }
+      return;
+    }
+
+    const recallBtn = e.target.closest('[data-recall-scene]');
+    if (recallBtn) {
+      recallScene(recallBtn.dataset.recallScene);
+      return;
+    }
+
+    const homeFilterBtn = e.target.closest('[data-home-filter]');
+    if (homeFilterBtn) {
+      app.homeFilter = homeFilterBtn.dataset.homeFilter;
+      renderCurrentView();
+      return;
+    }
+
+    const lightsFilterBtn = e.target.closest('[data-lights-filter]');
+    if (lightsFilterBtn) {
+      app.lightsFilter = lightsFilterBtn.dataset.lightsFilter;
+      renderCurrentView();
+      return;
+    }
+
+    const studioTabBtn = e.target.closest('[data-studio-tab]');
+    if (studioTabBtn && !studioTabBtn.disabled) {
+      app.studioTab = studioTabBtn.dataset.studioTab;
+      renderCurrentView();
+      return;
+    }
+
+    if (e.target.closest('#studioTargetRoomBtn')) {
+      app.selectedLightId = null;
+      applyDynamicTheme();
+      renderCurrentView();
+      return;
+    }
+
+    const quickColorBtn = e.target.closest('[data-quick-color]');
+    if (quickColorBtn) {
+      applyColorToTarget(quickColorBtn.dataset.quickColor, false);
+      return;
+    }
+
+    const quickMirekBtn = e.target.closest('[data-quick-mirek]');
+    if (quickMirekBtn) {
+      applyMirekToTarget(Number(quickMirekBtn.dataset.quickMirek), false);
+      return;
+    }
+
+    const effectBtn = e.target.closest('[data-apply-effect]');
+    if (effectBtn) {
+      applyEffectToTarget(effectBtn.dataset.applyEffect);
+      return;
+    }
+
+    const themeModeBtn = e.target.closest('[data-theme-mode]');
+    if (themeModeBtn) {
+      app.config.themeMode = themeModeBtn.dataset.themeMode;
+      saveConfig(app.config);
+      applyDynamicTheme();
+      renderCurrentView();
+      return;
+    }
+
+    if (e.target.closest('#allOnBtn')) { setAllRoomsPower(true); return; }
+    if (e.target.closest('#allOffBtn')) { setAllRoomsPower(false); return; }
+
+    if (e.target.closest('#authorizeCertBtn')) { openCertificateAuthTab(); return; }
+    if (e.target.closest('#pairBridgeBtn')) { startLinkButtonPairing(); return; }
+    if (e.target.closest('#cancelPairBtn')) { stopPairing(); app.pairing.status = 'Pairing cancelled.'; renderCurrentView(); return; }
+
+    if (e.target.closest('#saveBridgeIpBtn')) {
+      const inp = document.getElementById('wizardBridgeIp');
+      if (inp && inp.value.trim()) {
+        app.config.bridgeIp = inp.value.trim();
+        saveConfig(app.config);
+        showToast(`Saved Bridge IP: ${app.config.bridgeIp}`);
+        renderCurrentView();
+      }
+      return;
+    }
+
+    if (e.target.closest('#saveManualKeyBtn')) {
+      const ipInp = document.getElementById('wizardBridgeIp');
+      const keyInp = document.getElementById('manualAppKeyInput');
+      if (ipInp && ipInp.value.trim()) app.config.bridgeIp = ipInp.value.trim();
+      if (keyInp && keyInp.value.trim()) {
+        app.config.appKey = keyInp.value.trim();
+        app.config.demoMode = false;
+        saveConfig(app.config);
+        app.view = 'home';
+        syncFromBridge();
+      } else {
+        showToast('Please enter a Hue Application Key');
+      }
+      return;
+    }
+
+    if (e.target.closest('#wizardTryDemoBtn')) {
+      toggleDemoMode(true);
+      return;
+    }
+
+    if (e.target.closest('#exportConfigBtn')) { exportConfigJson(); return; }
+    if (e.target.closest('#importConfigFileBtn')) { document.getElementById('configImportInput').click(); return; }
+    if (e.target.closest('#copyConfigBtn')) {
+      const txt = document.getElementById('configJsonTextarea')?.value || '';
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Config JSON copied to clipboard')).catch(() => showToast('Select and copy JSON manually'));
+      } else {
+        showToast('Select and copy JSON manually');
+      }
+      return;
+    }
+    if (e.target.closest('#applyPastedConfigBtn')) {
+      const txt = document.getElementById('configJsonTextarea')?.value || '';
+      importConfigFromText(txt);
+      return;
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'lightsSearchInput') {
+      app.lightsQuery = e.target.value;
+      const grid = document.getElementById('lightsGridContainer');
+      if (grid) grid.innerHTML = renderLightsGridHtml();
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'startupViewSelect') {
+      app.config.startupView = e.target.value || 'home';
+      saveConfig(app.config);
+      const label = e.target.options[e.target.selectedIndex]?.textContent || app.config.startupView;
+      showToast(`Startup view set to: ${label}`);
+      if (app.view === 'settings') renderCurrentView();
+    }
+  });
+
+  /* Export & Import Helpers */
+  function exportConfigJson() {
+    const payload = JSON.stringify({
+      bridgeIp: app.config.bridgeIp,
+      appKey: app.config.appKey,
+      clientKey: app.config.clientKey || '',
+      themeMode: app.config.themeMode,
+      startupView: app.config.startupView || 'home',
+      exportedAt: new Date().toISOString()
+    }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hue-m3-config.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Exported hue-m3-config.json');
+  }
+
+  function importConfigFromText(text) {
+    try {
+      const parsed = JSON.parse(text);
+      if (typeof parsed !== 'object' || !parsed) throw new Error('Invalid JSON object');
+      if (parsed.bridgeIp) app.config.bridgeIp = String(parsed.bridgeIp).trim();
+      if (parsed.appKey !== undefined) app.config.appKey = String(parsed.appKey).trim();
+      if (parsed.clientKey !== undefined) app.config.clientKey = String(parsed.clientKey).trim();
+      if (['light', 'dark', 'system'].includes(parsed.themeMode)) app.config.themeMode = parsed.themeMode;
+      if (typeof parsed.startupView === 'string' && parsed.startupView.trim()) {
+        app.config.startupView = parsed.startupView.trim();
+      }
+      saveConfig(app.config);
+      applyDynamicTheme();
+      showToast('Config imported & saved to localStorage');
+      addLog('sys', `Imported config for bridge ${app.config.bridgeIp}`);
+      syncFromBridge();
+    } catch (err) {
+      showToast(`Import failed: ${err.message}`);
+    }
+  }
+
+  document.getElementById('configImportInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => importConfigFromText(String(reader.result || ''));
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  /* Header Controls */
+  function toggleDemoMode(forceState = null) {
+    const next = forceState === null ? !app.config.demoMode : Boolean(forceState);
+    app.config.demoMode = next;
+    saveConfig(app.config);
+    if (next) {
+      app.data = createMockBridgeData();
+      app.activeGroupId = 'room-living';
+      if (app.view === 'settings') app.view = 'home';
+      addLog('sys', 'Mock Demo Mode enabled — 5 rooms & 15 simulated Hue CLIP v2 lights loaded');
+      showToast('Mock Demo Mode enabled');
+    } else {
+      app.data = { rooms: [], zones: [], lights: {}, scenes: [] };
+      addLog('sys', 'Switched to Live Hue Bridge mode');
+      showToast('Switched to Live Bridge mode');
+    }
+    syncFromBridge();
+  }
+
+  function flipLightDarkTheme() {
+    app.config.themeMode = isDarkActive() ? 'light' : 'dark';
+    saveConfig(app.config);
+    applyDynamicTheme();
+    if (app.view === 'settings') renderCurrentView();
+    showToast(`Switched to ${app.config.themeMode === 'dark' ? 'Dark' : 'Light'} theme`);
+  }
+
+  document.getElementById('demoModeToggle').addEventListener('click', () => toggleDemoMode());
+  document.getElementById('headerThemeBtn').addEventListener('click', flipLightDarkTheme);
+  document.getElementById('railThemeBtn').addEventListener('click', flipLightDarkTheme);
+  document.getElementById('headerSyncBtn').addEventListener('click', () => {
+    showToast(app.config.demoMode ? 'Mock bridge state refreshed' : `Syncing ${app.config.bridgeIp}...`);
+    syncFromBridge();
+  });
+
+  if (window.matchMedia) {
+    const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystemThemeChange = () => {
+      if (app.config.themeMode === 'system') {
+        applyDynamicTheme();
+        if (app.view === 'settings') renderCurrentView();
+      }
+    };
+    if (typeof colorSchemeQuery.addEventListener === 'function') {
+      colorSchemeQuery.addEventListener('change', onSystemThemeChange);
+    } else if (typeof colorSchemeQuery.addListener === 'function') {
+      colorSchemeQuery.addListener(onSystemThemeChange);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (app.view === 'room' && app.studioTab === 'color') initColorPad();
+  });
+
+  /* ==========================================================================
+     13. BOOTSTRAP
+     ========================================================================== */
+  applyDynamicTheme('#ff8a42');
+  syncFromBridge();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Never commit personal Hue Bridge keys or exported configs
+hue-m3-config.json
+*config*.json
+!android-pwa/manifest.json
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Local backup copies
+* - Copy*.html
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

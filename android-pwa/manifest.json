@@ -1,0 +1,19 @@
+{
+  "name": "Hue Material You Controller",
+  "short_name": "Hue M3",
+  "description": "Local Material Design 3 controller for Philips Hue Bridge v2",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141218",
+  "theme_color": "#141218",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
