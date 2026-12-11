@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Hue Material You — Portable Bridge v2 Controller</title>
+<title>Hue Controller</title>
 <style>
   /* ==========================================================================
      MATERIAL DESIGN 3 (MATERIAL YOU) DESIGN TOKENS & SYSTEM
@@ -1533,6 +1533,98 @@
     pointer-events: auto;
   }
 
+  /* Top-Center M3 Sync Status Pill */
+  .sync-status-pill {
+    position: fixed;
+    top: 14px;
+    left: calc(50% + var(--rail-width) / 2);
+    transform: translate(-50%, -22px);
+    z-index: 80;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 15px;
+    border-radius: var(--md-sys-shape-pill);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    max-width: calc(100vw - 32px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: transform 260ms var(--md-sys-motion-spring),
+                opacity 220ms var(--md-sys-motion-standard),
+                background-color 220ms var(--md-sys-motion-standard),
+                color 220ms var(--md-sys-motion-standard);
+  }
+
+  .sync-status-pill.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+
+  .sync-status-pill.pill-cached {
+    background: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .sync-status-pill.pill-queued {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: transparent;
+  }
+
+  .sync-status-pill.pill-syncing {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
+
+  .sync-status-pill.pill-synced {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: transparent;
+  }
+
+  .sync-status-pill.pill-error {
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    border-color: transparent;
+  }
+
+  .sync-pill-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  .sync-status-pill.pill-cached .sync-pill-dot,
+  .sync-status-pill.pill-queued .sync-pill-dot,
+  .sync-status-pill.pill-syncing .sync-pill-dot {
+    animation: syncPillPulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes syncPillPulse {
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+
+  @media (max-width: 839px) {
+    .sync-status-pill {
+      left: 50%;
+      top: 10px;
+    }
+  }
+
   .hidden { display: none !important; }
 
   /* ==========================================================================
@@ -1683,6 +1775,9 @@
   <!-- M3 Bottom Navigation Bar (Compact / Mobile < 840px) -->
   <nav class="bottom-nav" id="bottomNavItems" aria-label="Mobile navigation"></nav>
 </div>
+
+<!-- Top-Center M3 Sync Status Pill -->
+<div class="sync-status-pill" id="syncStatusPill" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <!-- M3 Snackbar -->
 <div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
@@ -2129,6 +2224,21 @@
      3. SAFE LOCALSTORAGE PERSISTENCE & CONFIG EXPORT/IMPORT
      ========================================================================== */
   const STORAGE_KEY = 'hue_m3_portable_config_v1';
+  const STATE_CACHE_KEY = 'hue_state_cache_v1';
+  const DEFAULT_STUDIO_TAB_KEY = 'hue_default_studio_tab';
+  const STATE_CACHE_VERSION = 1;
+
+  function normalizeStudioTabPref(val) {
+    const v = String(val || '').trim().toLowerCase();
+    if (v === 'white' || v === 'ct') return 'white';
+    if (v === 'effects') return 'effects';
+    return 'color';
+  }
+
+  function studioTabIdFromPref(val) {
+    const pref = normalizeStudioTabPref(val);
+    return pref === 'white' ? 'ct' : pref;
+  }
 
   const memoryStorage = {};
   function safeGetStorage(key) {
@@ -2140,6 +2250,40 @@
     catch { memoryStorage[key] = val; }
   }
 
+  function getUrlQueryParam(name) {
+    try {
+      return new URLSearchParams(window.location.search).get(name);
+    } catch {
+      return null;
+    }
+  }
+
+  function saveStateCache() {
+    if (!app.data || (!app.data.rooms.length && !Object.keys(app.data.lights || {}).length)) return;
+    try {
+      safeSetStorage(STATE_CACHE_KEY, JSON.stringify({
+        version: STATE_CACHE_VERSION,
+        savedAt: Date.now(),
+        mode: app.config.demoMode ? 'demo' : 'live',
+        bridgeIp: app.config.bridgeIp || '',
+        data: app.data
+      }));
+    } catch {}
+  }
+
+  function loadStateCache() {
+    try {
+      const raw = safeGetStorage(STATE_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.version !== STATE_CACHE_VERSION || !parsed.data) return null;
+      if (!Array.isArray(parsed.data.rooms) || !parsed.data.lights || typeof parsed.data.lights !== 'object') return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
   function loadConfig() {
     const defaults = {
       bridgeIp: '192.168.0.96',
@@ -2147,12 +2291,18 @@
       clientKey: '',
       themeMode: 'system', // 'system' | 'light' | 'dark'
       startupView: 'home', // 'home' | 'lights' | 'scenes' | 'settings' | 'group:<id>' | 'light:<id>'
+      defaultStudioTab: 'color', // 'color' | 'white' | 'effects'
       demoMode: false
     };
     try {
       const raw = safeGetStorage(STORAGE_KEY);
       if (raw) Object.assign(defaults, JSON.parse(raw));
     } catch {}
+    try {
+      const savedTab = safeGetStorage(DEFAULT_STUDIO_TAB_KEY);
+      if (savedTab) defaults.defaultStudioTab = savedTab;
+    } catch {}
+    defaults.defaultStudioTab = normalizeStudioTabPref(defaults.defaultStudioTab);
     // Allow URL hash/query ?demo=1 to activate demo immediately
     try {
       const params = new URLSearchParams(window.location.search);
@@ -2164,12 +2314,16 @@
   }
 
   function saveConfig(cfg) {
+    const defaultStudioTab = normalizeStudioTabPref(cfg.defaultStudioTab);
+    cfg.defaultStudioTab = defaultStudioTab;
+    safeSetStorage(DEFAULT_STUDIO_TAB_KEY, defaultStudioTab);
     safeSetStorage(STORAGE_KEY, JSON.stringify({
       bridgeIp: cfg.bridgeIp,
       appKey: cfg.appKey,
       clientKey: cfg.clientKey || '',
       themeMode: cfg.themeMode,
       startupView: cfg.startupView || 'home',
+      defaultStudioTab,
       demoMode: cfg.demoMode
     }));
   }
@@ -2316,9 +2470,12 @@
      5. APPLICATION STATE & RATE-LIMITED DEBOUNCED BRIDGE CLIENT
      ========================================================================== */
   const USER_LOCK_MS = 1500;
+  const QUEUE_RETRY_MS = 1500;
+
+  const initialConfig = loadConfig();
 
   const app = {
-    config: loadConfig(),
+    config: initialConfig,
     view: 'home', // 'home' | 'room' | 'lights' | 'scenes' | 'settings'
     startupApplied: false,
     homeFilter: 'all', // 'all' | 'rooms' | 'zones'
@@ -2326,9 +2483,13 @@
     lightsQuery: '',
     activeGroupId: 'room-living',
     selectedLightId: null, // null means "entire room" in room detail studio
-    studioTab: 'color', // 'color' | 'ct' | 'effects'
-    connectionState: 'idle', // 'idle' | 'demo' | 'live' | 'polling' | 'tls_error' | 'auth_error' | 'unconfigured'
+    studioTab: studioTabIdFromPref(initialConfig.defaultStudioTab), // 'color' | 'ct' | 'effects'
+    connectionState: 'idle', // 'idle' | 'cached' | 'demo' | 'live' | 'polling' | 'tls_error' | 'auth_error' | 'unconfigured'
     connectionMessage: '',
+    bridgeReady: false,
+    isHydratedFromCache: false,
+    mockDelayMs: Math.max(0, Number(getUrlQueryParam('mockDelay')) || 0),
+    mockPutError: getUrlQueryParam('mockPutError') || '',
     pairing: { active: false, secondsLeft: 0, timerId: null, status: '' },
     data: { rooms: [], zones: [], lights: {}, scenes: [] },
     logs: [],
@@ -2336,12 +2497,15 @@
     activeSeedHex: '#ff8a42',
     putCounters: { sent: 0, coalesced: 0 },
     debounceMap: new Map(), // resourceKey -> { timer, payload, path }
+    pendingCommandQueue: new Map(), // resourceKey -> { resourceKey, path, payload }
+    queueRetryTimerId: null,
     lastUserInteractionTimestamp: new Map(), // resourceKey -> timestamp (ms)
     inFlightPuts: new Map(), // resourceKey -> boolean
     pendingAfterFlight: new Map(), // resourceKey -> { path, payload }
     sseAbort: null,
     pollIntervalId: null,
-    toastTimer: null
+    toastTimer: null,
+    syncPillTimer: null
   };
 
   function markUserInteraction(resourceKey) {
@@ -2354,7 +2518,76 @@
     if (Date.now() - lastTs < USER_LOCK_MS) return true;
     if (app.debounceMap.has(resourceKey)) return true;
     if (app.inFlightPuts.get(resourceKey)) return true;
+    if (app.pendingCommandQueue.has(resourceKey)) return true;
     return false;
+  }
+
+  function isLightOrGroupLocked(lightId, roomId) {
+    if (isResourceLocked(`light:${lightId}`)) return true;
+    if (roomId) {
+      const grp = getGroupById(roomId);
+      if (grp && grp.groupedLightId && isResourceLocked(`gl:${grp.groupedLightId}`)) return true;
+    }
+    return false;
+  }
+
+  function setSyncPill(kind, text, autoHideMs = 0) {
+    const el = document.getElementById('syncStatusPill');
+    if (!el) return;
+    clearTimeout(app.syncPillTimer);
+    app.syncPillTimer = null;
+
+    if (!kind || !text) {
+      el.classList.remove('show');
+      return;
+    }
+
+    el.className = `sync-status-pill pill-${kind} show`;
+    const dotHtml = (kind === 'synced' || kind === 'error') ? '' : '<span class="sync-pill-dot" aria-hidden="true"></span>';
+    el.innerHTML = `${dotHtml}<span>${escapeHtml(text)}</span>`;
+
+    if (autoHideMs > 0) {
+      app.syncPillTimer = setTimeout(() => {
+        // Only hide if nothing newer (like queued commands) took over
+        if (app.pendingCommandQueue.size > 0) {
+          setSyncPill('queued', `Queued (${app.pendingCommandQueue.size}) • Waiting for bridge...`);
+        } else if (!app.bridgeReady && app.isHydratedFromCache) {
+          setSyncPill('cached', 'Cached • Connecting...');
+        } else {
+          el.classList.remove('show');
+        }
+      }, autoHideMs);
+    }
+  }
+
+  function hydrateFromStateCache() {
+    const cached = loadStateCache();
+    if (!cached) return false;
+
+    const expectedMode = app.config.demoMode ? 'demo' : 'live';
+    if (cached.mode !== expectedMode) return false;
+    if (expectedMode === 'live') {
+      if (!app.config.bridgeIp || !app.config.appKey) return false;
+      if (cached.bridgeIp && cached.bridgeIp !== app.config.bridgeIp) return false;
+    }
+
+    app.data = cached.data;
+    if (!getGroupById(app.activeGroupId) && app.data.rooms.length) {
+      app.activeGroupId = app.data.rooms[0].id;
+    }
+    app.bridgeReady = false;
+    app.isHydratedFromCache = true;
+    app.connectionState = 'cached';
+    app.connectionMessage = app.config.demoMode
+      ? 'Cached Demo · Connecting...'
+      : `Cached · Connecting to ${app.config.bridgeIp}...`;
+
+    applyStartupViewOnce();
+    applyDynamicTheme();
+    renderCurrentView();
+    setSyncPill('cached', 'Cached • Connecting...');
+    addLog('sys', `Hydrated ${app.data.rooms.length} rooms & ${Object.keys(app.data.lights).length} lights from instant cache`);
+    return true;
   }
 
   function applyStartupViewOnce() {
@@ -2370,6 +2603,7 @@
       if (getGroupById(gid)) {
         app.activeGroupId = gid;
         app.selectedLightId = null;
+        app.studioTab = studioTabIdFromPref(app.config.defaultStudioTab);
         app.view = 'room';
       }
       return;
@@ -2378,6 +2612,7 @@
       const lid = pref.slice(6);
       const l = app.data.lights[lid];
       if (l) {
+        app.studioTab = studioTabIdFromPref(app.config.defaultStudioTab);
         if (l.roomId && getGroupById(l.roomId)) {
           app.activeGroupId = l.roomId;
           app.selectedLightId = l.id;
@@ -2510,7 +2745,7 @@
     return `https://${ip}`;
   }
 
-  async function clipFetch(path, options = {}) {
+  async function clipFetchRaw(path, options = {}) {
     const url = `${bridgeBaseUrl()}${path}`;
     const headers = Object.assign({
       'hue-application-key': app.config.appKey
@@ -2519,16 +2754,30 @@
       headers['Content-Type'] = 'application/json';
     }
     const res = await fetch(url, Object.assign({}, options, { headers }));
-    if (res.status === 401 || res.status === 403) {
+    const text = await res.text().catch(() => '');
+    let json = null;
+    if (text) {
+      try { json = JSON.parse(text); } catch {}
+    }
+    return { status: res.status, ok: res.ok, json, text };
+  }
+
+  async function clipFetch(path, options = {}) {
+    const { status, ok, json, text } = await clipFetchRaw(path, options);
+    if (status === 401 || status === 403) {
       const err = new Error('Unauthorized Hue application key');
       err.code = 'AUTH_ERROR';
       throw err;
     }
-    if (!res.ok) {
-      const txt = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status}: ${txt.slice(0, 120)}`);
+    if (!ok) {
+      const desc = (json && Array.isArray(json.errors) && json.errors[0] && json.errors[0].description)
+        ? json.errors[0].description
+        : text.slice(0, 120);
+      const err = new Error(`HTTP ${status}: ${desc || 'Request failed'}`);
+      err.httpStatus = status;
+      throw err;
     }
-    return res.json();
+    return json || {};
   }
 
   function stopRealtimeSync() {
@@ -2542,25 +2791,97 @@
     }
   }
 
+  function stopQueueRetry() {
+    if (app.queueRetryTimerId) {
+      clearTimeout(app.queueRetryTimerId);
+      app.queueRetryTimerId = null;
+    }
+  }
+
+  function scheduleQueueRetry() {
+    if (app.queueRetryTimerId || app.pendingCommandQueue.size === 0) return;
+    app.queueRetryTimerId = setTimeout(async () => {
+      app.queueRetryTimerId = null;
+      if (app.pendingCommandQueue.size === 0) return;
+      if (app.config.demoMode) {
+        if (app.bridgeReady) flushPendingCommandQueue();
+        return;
+      }
+      // Attempt flushing queued commands; if the bridge is back online they will succeed and restore bridgeReady
+      await flushPendingCommandQueue(true);
+    }, QUEUE_RETRY_MS);
+  }
+
+  function isUserActivelyAdjusting() {
+    return Boolean(activeSliderDrag || wheelCommitTimer);
+  }
+
   async function syncFromBridge(silent = false) {
     if (app.config.demoMode) {
       stopRealtimeSync();
-      if (!app.data.rooms.length) {
-        app.data = createMockBridgeData();
+      const delayMs = (!app.bridgeReady && app.mockDelayMs > 0) ? app.mockDelayMs : 0;
+      if (delayMs > 0) {
+        app.bridgeReady = false;
+        if (!app.isHydratedFromCache && !app.data.rooms.length) {
+          app.data = createMockBridgeData();
+          applyStartupViewOnce();
+          app.isHydratedFromCache = true;
+          app.connectionState = 'cached';
+          app.connectionMessage = 'Cached Demo · Connecting...';
+          updateTopBarStatus();
+          applyDynamicTheme();
+          renderCurrentView();
+        }
+        if (app.pendingCommandQueue.size === 0) {
+          setSyncPill('cached', 'Cached • Connecting...');
+        }
+        addLog('sys', `Simulating ${delayMs}ms bridge startup connection delay...`);
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+        if (!app.config.demoMode) return;
       }
+
+      const freshMock = createMockBridgeData();
+      if (!app.data.rooms.length) {
+        app.data = freshMock;
+      } else {
+        // Merge fresh mock data while preserving any locally modified / locked / queued lights
+        for (const [lid, ml] of Object.entries(freshMock.lights)) {
+          if (!app.data.lights[lid]) {
+            app.data.lights[lid] = ml;
+          } else if (!isLightOrGroupLocked(lid, app.data.lights[lid].roomId) && !app.isHydratedFromCache) {
+            // Keep existing demo state intact once running
+          }
+        }
+      }
+
       applyStartupViewOnce();
+      app.bridgeReady = true;
+      app.isHydratedFromCache = false;
       app.connectionState = 'demo';
       app.connectionMessage = 'Mock Demo Bridge · 5 Rooms · 15 Lights';
+      saveStateCache();
       updateTopBarStatus();
-      applyDynamicTheme();
-      renderCurrentView();
+      if (!isUserActivelyAdjusting()) {
+        applyDynamicTheme();
+        renderCurrentView();
+      }
+      if (app.pendingCommandQueue.size > 0) {
+        flushPendingCommandQueue();
+      } else if (delayMs > 0) {
+        setSyncPill('synced', 'Synced ✓', 1500);
+      } else {
+        setSyncPill(null, '');
+      }
       return;
     }
 
     if (!app.config.bridgeIp || !app.config.appKey) {
       stopRealtimeSync();
+      app.bridgeReady = false;
+      app.isHydratedFromCache = false;
       app.connectionState = 'unconfigured';
       app.connectionMessage = 'Bridge setup required';
+      setSyncPill(null, '');
       updateTopBarStatus();
       renderCurrentView();
       return;
@@ -2568,8 +2889,13 @@
 
     try {
       if (!silent) {
-        app.connectionMessage = `Connecting to ${app.config.bridgeIp}...`;
+        app.connectionMessage = app.isHydratedFromCache
+          ? `Cached · Connecting to ${app.config.bridgeIp}...`
+          : `Connecting to ${app.config.bridgeIp}...`;
         updateTopBarStatus();
+        if (app.isHydratedFromCache && app.pendingCommandQueue.size === 0) {
+          setSyncPill('cached', 'Cached • Connecting...');
+        }
       }
 
       const [roomsRes, zonesRes, lightsRes, scenesRes, devicesRes] = await Promise.all([
@@ -2587,8 +2913,9 @@
 
       const lights = {};
       for (const l of (lightsRes.data || [])) {
-        if (isResourceLocked(`light:${l.id}`) && app.data.lights[l.id]) {
-          lights[l.id] = app.data.lights[l.id];
+        const existingLight = app.data.lights[l.id];
+        if (existingLight && isLightOrGroupLocked(l.id, existingLight.roomId)) {
+          lights[l.id] = existingLight;
           continue;
         }
         lights[l.id] = {
@@ -2659,32 +2986,55 @@
         };
       });
 
+      const wasHydrated = app.isHydratedFromCache;
       app.data = { rooms, zones, lights, scenes };
       if (!getGroupById(app.activeGroupId) && rooms.length) {
         app.activeGroupId = rooms[0].id;
       }
       applyStartupViewOnce();
 
+      app.bridgeReady = true;
+      app.isHydratedFromCache = false;
       app.connectionState = 'live';
       app.connectionMessage = `Connected · ${app.config.bridgeIp}`;
+      saveStateCache();
       updateTopBarStatus();
-      applyDynamicTheme();
-      renderCurrentView();
+
+      if (!isUserActivelyAdjusting()) {
+        applyDynamicTheme();
+        renderCurrentView();
+      }
       if (!silent) addLog('sys', `Synced ${rooms.length} rooms, ${zones.length} zones, ${Object.keys(lights).length} lights from ${app.config.bridgeIp}`);
+
+      if (app.pendingCommandQueue.size > 0) {
+        flushPendingCommandQueue();
+      } else if (wasHydrated) {
+        setSyncPill('synced', 'Synced ✓', 1500);
+      }
 
       startEventStreamAndPolling();
     } catch (err) {
       stopRealtimeSync();
+      app.bridgeReady = false;
       if (err.code === 'AUTH_ERROR') {
         app.connectionState = 'auth_error';
         app.connectionMessage = 'Invalid App Key — Pair again';
+        setSyncPill('error', 'Bridge warning: Unauthorized Hue application key', 4000);
       } else {
-        app.connectionState = 'tls_error';
-        app.connectionMessage = 'TLS / Network error — Authorize certificate';
+        app.connectionState = app.data.rooms.length ? 'cached' : 'tls_error';
+        app.connectionMessage = app.data.rooms.length
+          ? `Offline (cached) · Retrying ${app.config.bridgeIp}...`
+          : 'TLS / Network error — Authorize certificate';
+        if (app.pendingCommandQueue.size > 0) {
+          setSyncPill('queued', `Queued (${app.pendingCommandQueue.size}) • Waiting for bridge...`);
+          scheduleQueueRetry();
+        } else if (app.data.rooms.length) {
+          setSyncPill('cached', 'Cached • Connecting...');
+        }
       }
       addLog('err', `Bridge sync failed: ${err.message}`);
       updateTopBarStatus();
-      renderCurrentView();
+      if (!isUserActivelyAdjusting()) renderCurrentView();
     }
   }
 
@@ -2693,7 +3043,7 @@
     if (app.config.demoMode) return;
     if (!app.pollIntervalId) {
       app.pollIntervalId = setInterval(() => {
-        if (!document.hidden && app.connectionState !== 'tls_error' && app.debounceMap.size === 0 && app.inFlightPuts.size === 0 && !activeSliderDrag) {
+        if (!document.hidden && app.connectionState !== 'tls_error' && app.debounceMap.size === 0 && app.inFlightPuts.size === 0 && app.pendingCommandQueue.size === 0 && !isUserActivelyAdjusting()) {
           syncFromBridge(true);
         }
       }, 6000);
@@ -2750,12 +3100,8 @@
       if (ev.type !== 'update' || !Array.isArray(ev.data)) continue;
       for (const item of ev.data) {
         if (item.type === 'light' && app.data.lights[item.id]) {
-          if (isResourceLocked(`light:${item.id}`)) continue;
           const l = app.data.lights[item.id];
-          if (l.roomId) {
-            const parentGroup = getGroupById(l.roomId);
-            if (parentGroup && parentGroup.groupedLightId && isResourceLocked(`gl:${parentGroup.groupedLightId}`)) continue;
-          }
+          if (isLightOrGroupLocked(item.id, l.roomId)) continue;
           if (item.on) l.on = item.on;
           if (item.dimming) l.dimming = { brightness: Math.round(item.dimming.brightness) };
           if (item.color) l.color = item.color;
@@ -2765,15 +3111,43 @@
       }
     }
     if (changed) {
+      saveStateCache();
       addLog('sse', 'Live state update applied');
-      applyDynamicTheme();
-      renderCurrentView();
+      if (!isUserActivelyAdjusting()) {
+        applyDynamicTheme();
+        renderCurrentView();
+      }
     }
   }
 
-  /* ~120ms Trailing-Edge Latest-Value PUT Queue with Non-Overlapping In-Flight Lock */
+  function hasPendingPutActivity() {
+    return app.debounceMap.size > 0 || app.inFlightPuts.size > 0 || app.pendingAfterFlight.size > 0 || app.pendingCommandQueue.size > 0;
+  }
+
+  /* ~120ms Trailing-Edge Latest-Value PUT Queue + Connection-Aware Offline Buffering */
   function queueBridgePut(resourceKey, path, payload, debounceMs = 120) {
     markUserInteraction(resourceKey);
+    saveStateCache();
+
+    // If bridge isn't connected yet (or suffered a transient drop), buffer & coalesce in pendingCommandQueue
+    if (!app.bridgeReady) {
+      const existingDebounce = app.debounceMap.get(resourceKey);
+      if (existingDebounce) {
+        clearTimeout(existingDebounce.timer);
+        app.debounceMap.delete(resourceKey);
+        payload = deepMerge(existingDebounce.payload, payload);
+      }
+      const prevQueued = app.pendingCommandQueue.get(resourceKey);
+      if (prevQueued) {
+        app.putCounters.coalesced++;
+        payload = deepMerge(prevQueued.payload, payload);
+      }
+      app.pendingCommandQueue.set(resourceKey, { resourceKey, path, payload });
+      setSyncPill('queued', `Queued (${app.pendingCommandQueue.size}) • Waiting for bridge...`);
+      if (!app.config.demoMode) scheduleQueueRetry();
+      return;
+    }
+
     const existing = app.debounceMap.get(resourceKey);
     if (existing) {
       clearTimeout(existing.timer);
@@ -2788,6 +3162,20 @@
     }, debounceMs);
 
     app.debounceMap.set(resourceKey, { timer, payload, path });
+  }
+
+  async function flushPendingCommandQueue(isRetry = false) {
+    stopQueueRetry();
+    if (app.pendingCommandQueue.size === 0) return;
+
+    const entries = Array.from(app.pendingCommandQueue.values());
+    app.pendingCommandQueue.clear();
+    addLog('sys', `Flushing ${entries.length} queued command${entries.length === 1 ? '' : 's'}${isRetry ? ' (retry)' : ''}...`);
+    setSyncPill('syncing', 'Syncing...');
+
+    for (const item of entries) {
+      flushBridgePut(item.resourceKey, item.path, item.payload);
+    }
   }
 
   async function flushBridgePut(resourceKey, path, payload) {
@@ -2806,24 +3194,83 @@
     markUserInteraction(resourceKey);
     app.putCounters.sent++;
     const bodyStr = JSON.stringify(payload);
+    setSyncPill('syncing', 'Syncing...');
+
+    let hadError = false;
+    let requeued = false;
 
     try {
+      let resStatus = 200;
+      let resOk = true;
+      let resJson = { data: [{ rid: resourceKey }], errors: [] };
+
       if (app.config.demoMode) {
+        // Short simulated round-trip so "Syncing..." -> "Synced ✓" transition is observable
+        await new Promise(resolve => setTimeout(resolve, 70));
+        if (app.mockPutError) {
+          resJson = { data: [], errors: [{ description: app.mockPutError }] };
+        }
         addLog('put', `[MOCK] PUT ${path} ${bodyStr}`);
       } else {
-        await clipFetch(path, { method: 'PUT', body: bodyStr });
-        addLog('put', `PUT ${path} ${bodyStr}`);
+        const res = await clipFetchRaw(path, { method: 'PUT', body: bodyStr });
+        resStatus = res.status;
+        resOk = res.ok;
+        resJson = res.json || { data: [], errors: [] };
+        addLog('put', `PUT ${path} (${resStatus}) ${bodyStr}`);
+      }
+
+      // Inspect both HTTP status and CLIP v2 { data, errors } response payload
+      const clipErrors = (resJson && Array.isArray(resJson.errors)) ? resJson.errors : [];
+      if (!resOk || resStatus >= 400) {
+        hadError = true;
+        const desc = (clipErrors[0] && clipErrors[0].description) || `HTTP ${resStatus}`;
+        addLog('err', `Bridge warning (${resStatus}): ${desc}`);
+        setSyncPill('error', `Bridge warning: ${desc}`, 4000);
+      } else if (clipErrors.length > 0) {
+        hadError = true;
+        const desc = clipErrors.map(e => (e && e.description) ? e.description : String(e)).join('; ');
+        addLog('err', `CLIP v2 warning: ${desc}`);
+        setSyncPill('error', `Bridge warning: ${desc}`, 4000);
+      } else {
+        if (!app.bridgeReady) {
+          app.bridgeReady = true;
+          app.connectionState = app.config.demoMode ? 'demo' : 'live';
+          updateTopBarStatus();
+        }
       }
     } catch (err) {
-      addLog('err', `PUT ${path} failed: ${err.message}`);
-      showToast(`Bridge command failed: ${err.message}`);
+      // Transient network / offline error: buffer latest value and retry every 1500ms
+      requeued = true;
+      app.bridgeReady = false;
+      const newerPending = app.pendingCommandQueue.get(resourceKey);
+      app.pendingCommandQueue.set(resourceKey, {
+        resourceKey,
+        path,
+        payload: newerPending ? deepMerge(payload, newerPending.payload) : payload
+      });
+      addLog('err', `Network error on PUT ${path}: ${err.message} (queued for 1500ms retry)`);
+      setSyncPill('queued', `Queued (${app.pendingCommandQueue.size}) • Waiting for bridge...`);
+      scheduleQueueRetry();
     } finally {
       app.inFlightPuts.delete(resourceKey);
       markUserInteraction(resourceKey);
       const nextQueued = app.pendingAfterFlight.get(resourceKey);
       if (nextQueued) {
         app.pendingAfterFlight.delete(resourceKey);
-        flushBridgePut(resourceKey, nextQueued.path, nextQueued.payload);
+        if (!requeued && app.bridgeReady) {
+          flushBridgePut(resourceKey, nextQueued.path, nextQueued.payload);
+        } else {
+          const curQ = app.pendingCommandQueue.get(resourceKey);
+          app.pendingCommandQueue.set(resourceKey, {
+            resourceKey,
+            path: nextQueued.path,
+            payload: curQ ? deepMerge(curQ.payload, nextQueued.payload) : nextQueued.payload
+          });
+          setSyncPill('queued', `Queued (${app.pendingCommandQueue.size}) • Waiting for bridge...`);
+          scheduleQueueRetry();
+        }
+      } else if (!hadError && !requeued && !hasPendingPutActivity()) {
+        setSyncPill('synced', 'Synced ✓', 1500);
       }
     }
   }
@@ -3199,7 +3646,7 @@
     dotEl.className = 'status-dot';
     if (app.connectionState === 'demo') dotEl.classList.add('demo');
     else if (app.connectionState === 'live') dotEl.classList.add('live');
-    else if (app.connectionState === 'polling') dotEl.classList.add('warn');
+    else if (app.connectionState === 'polling' || app.connectionState === 'cached') dotEl.classList.add('warn');
     else if (app.connectionState === 'tls_error' || app.connectionState === 'auth_error') dotEl.classList.add('error');
 
     textEl.textContent = app.connectionMessage || (app.config.demoMode ? 'Mock Demo Mode' : 'Not connected');
@@ -3439,6 +3886,16 @@
     `;
   }
 
+  function resolveStudioTab(preferred, { canColor, canCt, canEffects }) {
+    if (preferred === 'color' && canColor) return 'color';
+    if (preferred === 'ct' && canCt) return 'ct';
+    if (preferred === 'effects' && canEffects) return 'effects';
+    if (canCt) return 'ct';
+    if (canColor) return 'color';
+    if (canEffects) return 'effects';
+    return 'none';
+  }
+
   function renderRoomDetailView() {
     const group = getGroupById(app.activeGroupId) || app.data.rooms[0];
     if (!group) return renderHomeView();
@@ -3453,8 +3910,11 @@
     const targetLight = app.selectedLightId ? app.data.lights[app.selectedLightId] : null;
     const canColor = targetLight ? targetLight.capabilities.color : sum.lights.some(l => l.capabilities.color);
     const canCt = targetLight ? targetLight.capabilities.ct : sum.lights.some(l => l.capabilities.ct);
+    const canEffects = targetLight
+      ? Boolean(targetLight.capabilities.color || targetLight.capabilities.ct)
+      : sum.lights.some(l => l.capabilities.color || l.capabilities.ct);
 
-    if (app.studioTab === 'color' && !canColor && canCt) app.studioTab = 'ct';
+    app.studioTab = resolveStudioTab(app.studioTab, { canColor, canCt, canEffects });
 
     const currentHex = targetLight ? getLightColorHex(targetLight) : sum.dominantHex;
     const currentXy = (targetLight && targetLight.color && targetLight.color.xy)
@@ -3551,7 +4011,7 @@
           <div class="segmented-group" style="width:100%;margin-bottom:16px;">
             <button class="segmented-btn ${app.studioTab === 'color' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="color" ${canColor ? '' : 'disabled'}>Color</button>
             <button class="segmented-btn ${app.studioTab === 'ct' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="ct" ${canCt ? '' : 'disabled'}>White</button>
-            <button class="segmented-btn ${app.studioTab === 'effects' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="effects">Effects</button>
+            <button class="segmented-btn ${app.studioTab === 'effects' ? 'active' : ''}" style="flex:1;justify-content:center;" data-studio-tab="effects" ${canEffects ? '' : 'disabled'}>Effects</button>
           </div>
 
           ${app.studioTab === 'color' && canColor ? `
@@ -3595,7 +4055,7 @@
             </div>
           ` : ''}
 
-          ${app.studioTab === 'effects' ? `
+          ${app.studioTab === 'effects' && canEffects ? `
             <div class="chip-row" style="margin-bottom:10px;">
               ${effectsList.map(ef => `
                 <button class="chip ${activeEffect === ef.id ? 'active' : ''}" data-apply-effect="${ef.id}">
@@ -3754,12 +4214,14 @@
   function renderSettingsView() {
     const sch = app.currentScheme || generateM3Scheme(app.activeSeedHex, isDarkActive());
     const startupPref = app.config.startupView || 'home';
+    const defaultTabPref = normalizeStudioTabPref(app.config.defaultStudioTab);
     const configPreview = JSON.stringify({
       bridgeIp: app.config.bridgeIp,
       appKey: app.config.appKey,
       clientKey: app.config.clientKey || '',
       themeMode: app.config.themeMode,
-      startupView: startupPref
+      startupView: startupPref,
+      defaultStudioTab: defaultTabPref
     }, null, 2);
 
     const allGroups = [...app.data.rooms, ...app.data.zones];
@@ -3834,6 +4296,15 @@
             <div class="m3-field" style="margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);">
               <label for="startupViewSelect">Startup View / Pinned Light</label>
               <select id="startupViewSelect" class="m3-input">${startupOptionsHtml}</select>
+            </div>
+
+            <div class="m3-field" style="margin-top:14px;">
+              <label id="defaultStudioTabLabel">Default Studio Tab</label>
+              <div class="segmented-group" role="radiogroup" aria-labelledby="defaultStudioTabLabel" style="width:100%;">
+                <button class="segmented-btn ${defaultTabPref === 'color' ? 'active' : ''}" style="flex:1;justify-content:center;" data-default-studio-tab="color" aria-pressed="${defaultTabPref === 'color'}">Color</button>
+                <button class="segmented-btn ${defaultTabPref === 'white' ? 'active' : ''}" style="flex:1;justify-content:center;" data-default-studio-tab="white" aria-pressed="${defaultTabPref === 'white'}">White</button>
+                <button class="segmented-btn ${defaultTabPref === 'effects' ? 'active' : ''}" style="flex:1;justify-content:center;" data-default-studio-tab="effects" aria-pressed="${defaultTabPref === 'effects'}">Effects</button>
+              </div>
             </div>
           </section>
 
@@ -4105,6 +4576,7 @@
 
     clearTimeout(wheelCommitTimer);
     wheelCommitTimer = setTimeout(() => {
+      wheelCommitTimer = null;
       if (!activeSliderDrag) {
         applyDynamicTheme();
         renderCurrentView();
@@ -4128,6 +4600,7 @@
     if (openRoomBtn) {
       app.activeGroupId = openRoomBtn.dataset.openRoom;
       app.selectedLightId = null;
+      app.studioTab = studioTabIdFromPref(app.config.defaultStudioTab);
       app.view = 'room';
       applyDynamicTheme();
       renderCurrentView();
@@ -4160,6 +4633,7 @@
           app.view = 'room';
         }
         app.selectedLightId = app.selectedLightId === lid ? null : lid;
+        app.studioTab = studioTabIdFromPref(app.config.defaultStudioTab);
         applyDynamicTheme(getLightColorHex(l));
         renderCurrentView();
       }
@@ -4195,6 +4669,7 @@
 
     if (e.target.closest('#studioTargetRoomBtn')) {
       app.selectedLightId = null;
+      app.studioTab = studioTabIdFromPref(app.config.defaultStudioTab);
       applyDynamicTheme();
       renderCurrentView();
       return;
@@ -4223,6 +4698,18 @@
       app.config.themeMode = themeModeBtn.dataset.themeMode;
       saveConfig(app.config);
       applyDynamicTheme();
+      renderCurrentView();
+      return;
+    }
+
+    const defaultStudioTabBtn = e.target.closest('[data-default-studio-tab]');
+    if (defaultStudioTabBtn) {
+      const nextPref = normalizeStudioTabPref(defaultStudioTabBtn.dataset.defaultStudioTab);
+      app.config.defaultStudioTab = nextPref;
+      app.studioTab = studioTabIdFromPref(nextPref);
+      saveConfig(app.config);
+      const label = nextPref === 'white' ? 'White' : nextPref === 'effects' ? 'Effects' : 'Color';
+      showToast(`Default Studio Tab set to: ${label}`);
       renderCurrentView();
       return;
     }
@@ -4310,6 +4797,7 @@
       clientKey: app.config.clientKey || '',
       themeMode: app.config.themeMode,
       startupView: app.config.startupView || 'home',
+      defaultStudioTab: normalizeStudioTabPref(app.config.defaultStudioTab),
       exportedAt: new Date().toISOString()
     }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
@@ -4335,6 +4823,10 @@
       if (typeof parsed.startupView === 'string' && parsed.startupView.trim()) {
         app.config.startupView = parsed.startupView.trim();
       }
+      if (typeof parsed.defaultStudioTab === 'string' && parsed.defaultStudioTab.trim()) {
+        app.config.defaultStudioTab = normalizeStudioTabPref(parsed.defaultStudioTab);
+        app.studioTab = studioTabIdFromPref(app.config.defaultStudioTab);
+      }
       saveConfig(app.config);
       applyDynamicTheme();
       showToast('Config imported & saved to localStorage');
@@ -4359,6 +4851,11 @@
     const next = forceState === null ? !app.config.demoMode : Boolean(forceState);
     app.config.demoMode = next;
     saveConfig(app.config);
+    stopQueueRetry();
+    app.pendingCommandQueue.clear();
+    app.bridgeReady = false;
+    app.isHydratedFromCache = false;
+    setSyncPill(null, '');
     if (next) {
       app.data = createMockBridgeData();
       app.activeGroupId = 'room-living';
@@ -4367,6 +4864,7 @@
       showToast('Mock Demo Mode enabled');
     } else {
       app.data = { rooms: [], zones: [], lights: {}, scenes: [] };
+      hydrateFromStateCache();
       addLog('sys', 'Switched to Live Hue Bridge mode');
       showToast('Switched to Live Bridge mode');
     }
@@ -4409,9 +4907,11 @@
   });
 
   /* ==========================================================================
-     13. BOOTSTRAP
+     13. BOOTSTRAP (INSTANT CACHE HYDRATION -> LIVE BRIDGE SYNC)
      ========================================================================== */
-  applyDynamicTheme('#ff8a42');
+  if (!hydrateFromStateCache()) {
+    applyDynamicTheme('#ff8a42');
+  }
   syncFromBridge();
 })();
 </script>
